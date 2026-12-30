@@ -356,6 +356,34 @@ fn parse_playlist_summaries_reads_codes_titles_and_totals() {
     assert_eq!(result.max_page, 1);
 }
 
+#[test]
+fn parse_playlist_summaries_reads_home_horizontal_card_previews() {
+    let html = r#"<html><body>
+<div class="home-rows-videos-wrapper horizontal-row">
+  <div title="test" class="video-item-container">
+    <div class="horizontal-card">
+      <a href="/playlist?list=1138171" class="video-link"><img class="main-thumb" src="/img/pl.jpg"></a>
+      <div class="title">test</div>
+      <div class="stat-item">1 个视频</div>
+    </div>
+  </div>
+  <div title="video" class="video-item-container">
+    <div class="horizontal-card">
+      <a href="/watch?v=100" class="video-link"><img class="main-thumb" src="/img/v.jpg"></a>
+      <div class="title">a video</div>
+    </div>
+  </div>
+</div>
+</body></html>"#;
+    let result = parse_playlist_summaries(html, BASE);
+    assert_eq!(result.playlists.len(), 1);
+    let p = &result.playlists[0];
+    assert_eq!(p.list_code, "1138171");
+    assert_eq!(p.title, "test");
+    assert_eq!(p.total, 1);
+    assert_eq!(p.cover_url.as_deref(), Some("https://hanime1.me/img/pl.jpg"));
+}
+
 // ---------------------------------------------------------------------------------------------
 // User account
 // ---------------------------------------------------------------------------------------------

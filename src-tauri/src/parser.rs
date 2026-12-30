@@ -656,11 +656,26 @@ pub fn parse_playlist_summaries(html: &str, base: &str) -> PlaylistsResult {
     let body = doc.root_element();
     let csrf_token = first_input_value(body, "input[name=_token]");
     let mut playlists = Vec::new();
+    // The home tab renders playlist previews with the same `horizontal-card` markup as video
+    // cards (without a `user-tab-item-wrapper`), while the 播放清单 tab still wraps each card
+    // in that container. Collect the cards from both shapes.
+    let mut cards: Vec<_> = select_by_class(body, "horizontal-card").into_iter().collect();
     for wrapper in select_by_class(body, "user-tab-item-wrapper") {
-        let Some(link) = select_first(wrapper, "a[class=video-link]") else {
+        if select_first(wrapper, "div[class=horizontal-card]").is_none() {
+            cards.push(wrapper);
+        }
+    }
+    for wrapper in cards {
+        let Some(link) = select_first(wrapper, "a[class=video-link]")
+            .or_else(|| select_first(wrapper, "a"))
+        else {
             continue;
         };
         let resolved = abs_attr(link, "href", base);
+        // Skip video cards; only playlist links carry a list code.
+        if !resolved.contains("/playlist") {
+            continue;
+        }
         let list_code = Url::parse(&resolved)
             .ok()
             .and_then(|url| {
@@ -669,6 +684,7 @@ pub fn parse_playlist_summaries(html: &str, base: &str) -> PlaylistsResult {
                     .map(|(_, value)| value.to_string())
             })
             .or_else(|| resolved.split_once("list=").map(|(_, rest)| rest.to_string()))
+            .or_else(|| resolved.split_once('=').map(|(_, rest)| rest.to_string()))
             .map(|code| code.split('&').next().unwrap_or("").to_string());
         let Some(list_code) = list_code.filter(|code| !code.is_empty()) else {
             continue;

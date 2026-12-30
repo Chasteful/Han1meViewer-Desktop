@@ -71,7 +71,7 @@ export function Sidebar() {
     {
       to: ownUserId ? `/user/${encodeURIComponent(ownUserId)}` : undefined,
       onClick: ownUserId ? undefined : () => setLoginDialogOpen(true),
-      label: "我的主页",
+      label: "个人中心",
       icon: <Person24Regular />,
     },
     ...MINE,

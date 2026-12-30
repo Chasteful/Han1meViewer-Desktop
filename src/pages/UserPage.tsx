@@ -530,7 +530,6 @@ export default function UserPage() {
           <div className="user-profile-info">
             <div className="user-profile-name-row">
               <h1 className="user-profile-name">{data.name || "Hanime1 用户"}</h1>
-              {ownProfile ? <span className="user-profile-self">这是你</span> : null}
             </div>
             <div className="user-profile-id">@{data.userId || id}</div>
             <div className="user-profile-stats">
