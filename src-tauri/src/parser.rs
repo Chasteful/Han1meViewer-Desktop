@@ -1166,7 +1166,11 @@ pub fn parse_video(html: &str, base: &str) -> Result<HanimeVideo, AppError> {
                     .filter(|s| !s.is_empty())
                     .or_else(|| attr(source, "label"))
                     .filter(|s| !s.is_empty());
-                let src = abs_attr(source, "src", base);
+                let src = attr(source, "data-src")
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| attr(source, "src").filter(|s| !s.is_empty()))
+                    .map(|raw| absolute_url(base, &raw))
+                    .unwrap_or_default();
                 let video_type = attr(source, "type");
                 collector.insert(resolution_attr.as_deref(), src, video_type.as_deref());
             }

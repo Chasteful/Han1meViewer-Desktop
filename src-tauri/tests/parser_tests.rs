@@ -442,6 +442,30 @@ fn parse_video_extracts_full_detail() {
 }
 
 #[test]
+fn parse_video_prefers_source_data_src_and_falls_back_to_src() {
+    let html = r#"<!doctype html><html><body>
+<h4 id="shareBtn-title">Video Title</h4>
+<video id="player" poster="/covers/1.jpg">
+  <source data-src="/media/1080-from-data.mp4" src="/media/1080-from-src.mp4" size="1080" type="video/mp4">
+  <source data-src="/media/720-from-data.mp4" size="720" type="video/mp4">
+  <source data-src="" src="/media/480-from-src.mp4" size="480" type="video/mp4">
+  <source src="/media/360-from-src.mp4" size="360" type="video/mp4">
+</video>
+</body></html>"#;
+    let video = parse_video(html, BASE).expect("video page should parse");
+    let links: Vec<&str> = video.video_urls.iter().map(|s| s.link.as_str()).collect();
+    assert_eq!(
+        links,
+        vec![
+            "https://hanime1.me/media/1080-from-data.mp4",
+            "https://hanime1.me/media/720-from-data.mp4",
+            "https://hanime1.me/media/480-from-src.mp4",
+            "https://hanime1.me/media/360-from-src.mp4",
+        ]
+    );
+}
+
+#[test]
 fn parse_video_reports_missing_page_title() {
     let err = parse_video("<html><body><p>blocked</p></body></html>", BASE).unwrap_err();
     assert_eq!(err.code, "parse");
