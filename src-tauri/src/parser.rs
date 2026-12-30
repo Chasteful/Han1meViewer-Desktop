@@ -54,6 +54,24 @@ fn own_text(el: ElementRef<'_>) -> String {
     norm_ws(&out)
 }
 
+/// Port of WinUI3 `like_rate_from_stat`: the positive rating is the stat item whose own text
+/// contains `%` (the item with the `thumb_up` icon), e.g. `99%`.
+fn like_rate_from_stat(stat: Option<ElementRef<'_>>) -> Option<String> {
+    let stat = stat?;
+    let own = own_text(stat);
+    let full = text_of(stat);
+    if !own.contains('%') && !full.contains("thumb_up") {
+        return None;
+    }
+    if !own.is_empty() {
+        return Some(own);
+    }
+    if let Some(rest) = full.strip_prefix("thumb_up") {
+        return non_blank(rest.to_string());
+    }
+    non_blank(full)
+}
+
 /// Extract the video caption while keeping its source line structure. The website renders the
 /// caption with `pre-line` once expanded, so `<br>` tags and literal newlines inside text nodes
 /// separate fields. Whitespace within a line is collapsed and blank lines are dropped.
@@ -283,6 +301,7 @@ fn parse_normal_card(card: ElementRef<'_>, base: &str) -> Option<HanimeInfo> {
         }
         stat_items.extend(select_all(*thumb, "div[class^=stat-item]"));
     }
+    let like_rate = like_rate_from_stat(stat_items.first().copied());
     let views = stat_items.get(1).map(|el| text_of(*el));
     // Containers exist but no duration element -> empty string (as in the reference).
     if duration.is_none() && !thumb_containers.is_empty() {
@@ -322,6 +341,7 @@ fn parse_normal_card(card: ElementRef<'_>, base: &str) -> Option<HanimeInfo> {
         genre: None,
         current_artist: artist,
         reviews,
+        like_rate,
         playlist_item_id,
         item_type: 0,
         is_playing: false,
@@ -926,6 +946,7 @@ fn parse_playlist(body: ElementRef<'_>, base: &str) -> Option<Playlist> {
                 .map(|t| select_all(t, ".stat-item"))
                 .unwrap_or_default();
             let reviews = stat_items.first().map(|el| own_text(*el)).filter(|s| !s.is_empty());
+            let like_rate = like_rate_from_stat(stat_items.first().copied());
             let views = stat_items.get(1).and_then(|el| non_blank(text_of(*el)));
             let is_playing = child
                 .value()
@@ -943,6 +964,7 @@ fn parse_playlist(body: ElementRef<'_>, base: &str) -> Option<Playlist> {
                 genre,
                 current_artist: artist,
                 reviews,
+                like_rate,
                 playlist_item_id: None,
                 item_type: 0,
                 is_playing,
@@ -995,6 +1017,7 @@ fn parse_playlist(body: ElementRef<'_>, base: &str) -> Option<Playlist> {
                 genre: None,
                 current_artist: artist,
                 reviews,
+                like_rate: None,
                 playlist_item_id: None,
                 item_type: 0,
                 is_playing,

@@ -21,6 +21,9 @@ pub struct HanimeInfo {
     pub current_artist: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reviews: Option<String>,
+    /// Positive rating shown in the site's card overlay, e.g. "99%" (the thumb_up stat).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub like_rate: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub playlist_item_id: Option<String>,
     pub item_type: u8,

@@ -213,6 +213,7 @@ fn parse_home_extracts_account_banner_and_all_rows() {
     assert_eq!(first.current_artist.as_deref(), Some("Artist 1000"));
     assert_eq!(first.upload_time.as_deref(), Some("2025-01-02"));
     assert_eq!(first.reviews.as_deref(), Some("7"));
+    assert_eq!(first.like_rate, None);
 
     assert_eq!(home.new_anime_trailer.len(), 1);
     let trailer = &home.new_anime_trailer[0];
@@ -264,6 +265,47 @@ fn parse_search_reads_simplified_cards() {
     assert_eq!(result.items[0].video_code, "2101");
     assert_eq!(result.items[1].video_code, "2102");
     assert_eq!(result.items[1].title, "S2");
+}
+
+#[test]
+fn parse_like_rate_from_card_and_playlist_stats() {
+    let html = r#"<html><body><div class="content-padding-new">
+<div class="horizontal-card">
+  <a href="/watch?v=2201"><div class="thumb-container"><img src="/img/2201.jpg" alt="">
+    <div class="duration">09:33</div>
+    <div class="stat-item"><span class="material-symbols-rounded">thumb_up</span> 99%</div>
+    <div class="stat-item">6.2万次</div>
+  </div></a>
+  <div class="title">KarinChan</div>
+  <div class="subtitle">Kalluu • 5天前</div>
+</div>
+<div class="horizontal-card">
+  <a href="/watch?v=2202"><div class="thumb-container"><img src="/img/2202.jpg" alt="">
+    <div class="duration">08:00</div>
+    <div class="stat-item">4.5</div>
+    <div class="stat-item">1.2K views</div>
+  </div></a>
+  <div class="title">Old Card</div>
+  <div class="subtitle">Artist Old • 2025-01-02</div>
+</div>
+</div></body></html>"#;
+    let result = parse_search(html, BASE, 1);
+    assert_eq!(result.items.len(), 2);
+    let first = &result.items[0];
+    assert_eq!(first.like_rate.as_deref(), Some("99%"));
+    assert_eq!(first.views.as_deref(), Some("6.2万次"));
+    assert_eq!(first.upload_time.as_deref(), Some("5天前"));
+    assert_eq!(result.items[1].like_rate, None);
+    assert_eq!(result.items[1].reviews, None);
+
+    let video_html = video_fixture().replace(
+        r#"<div class="thumb-container"><img class="main-thumb" src="/img/8001.jpg"><div class="duration">10:00</div><div class="stat-item">4.8</div><div class="stat-item">5K views</div></div>"#,
+        r#"<div class="thumb-container"><img class="main-thumb" src="/img/8001.jpg"><div class="duration">10:00</div><div class="stat-item"><span class="material-symbols-rounded">thumb_up</span> 97%</div><div class="stat-item">5K views</div></div>"#,
+    );
+    let video = parse_video(&video_html, BASE).expect("video should parse");
+    let playlist = video.playlist.expect("playlist should parse");
+    assert_eq!(playlist.video[0].like_rate.as_deref(), Some("97%"));
+    assert_eq!(playlist.video[1].like_rate, None);
 }
 
 // ---------------------------------------------------------------------------------------------

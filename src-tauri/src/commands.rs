@@ -216,7 +216,6 @@ pub struct TagGroup {
 #[serde(rename_all = "camelCase", default)]
 pub struct SearchOptions {
     pub genres: Vec<OptionItem>,
-    pub av_genres: Vec<OptionItem>,
     pub sort: Vec<OptionItem>,
     pub dates: Vec<OptionItem>,
     pub durations: Vec<OptionItem>,
@@ -279,7 +278,6 @@ pub fn get_search_options() -> Result<SearchOptions, AppError> {
     }
     Ok(SearchOptions {
         genres: option_array(include_str!("../assets/search_options/genre.json")),
-        av_genres: option_array(include_str!("../assets/search_options/genre_av.json")),
         sort: option_array(include_str!("../assets/search_options/sort_option.json")),
         dates: option_array(include_str!("../assets/search_options/release_date.json")),
         durations: option_array(include_str!("../assets/search_options/duration.json")),

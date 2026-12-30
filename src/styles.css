@@ -1272,6 +1272,55 @@ img {
   pointer-events: none;
 }
 
+/* Video cards show the duration as plain text in the top-left corner, like the site's own
+   overlay; other surfaces (history/my-list) keep the bottom-right pill above. */
+.card-cover .duration-badge {
+  left: 7px;
+  top: 5px;
+  right: auto;
+  bottom: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: #e8e6e3;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.55);
+  backdrop-filter: none;
+}
+
+.card-badges {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.card-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px 2.5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #e8e6e3;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.card-badge svg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+
 .card-play {
   position: absolute;
   left: 50%;
@@ -1331,35 +1380,15 @@ img {
   min-height: 18px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
   font-size: 11.5px;
   color: var(--text-3);
 }
 
-.card-artist {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+.card-credits {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.card-artist svg,
-.card-views svg {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-
-.card-views {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-variant-numeric: tabular-nums;
 }
 
 .card-footer {

@@ -7,11 +7,10 @@ import {
   ArrowClockwise24Regular,
   ChevronLeft24Regular,
   ChevronRight24Regular,
-  Eye24Regular,
   FolderOpen24Regular,
   Image24Regular,
-  Person24Regular,
   Play24Filled,
+  ThumbLike16Regular,
 } from "@fluentui/react-icons";
 import type { HanimeInfo } from "../api";
 
@@ -79,6 +78,22 @@ export function Cover({ src, alt }: { src?: string; alt: string }) {
 // Video card
 // ---------------------------------------------------------------------------------------------
 
+/** Port of WinUI3 `format_count`: 12345 -> "1.2万", 123456789 -> "1.2亿". */
+export function formatCount(count: number): string {
+  if (count >= 100_000_000) return `${(count / 100_000_000).toFixed(1)}亿`;
+  if (count >= 10_000) return `${(count / 10_000).toFixed(1)}万`;
+  return String(count);
+}
+
+// The site normally sends an already-formatted string such as "6.2万次"; only reformat bare
+// numbers (optionally with thousands separators) so localized text is left untouched.
+function formatViews(views: string): string {
+  const trimmed = views.trim();
+  if (!/^\d[\d,]*$/.test(trimmed)) return trimmed;
+  const count = Number(trimmed.replace(/,/g, ""));
+  return Number.isFinite(count) ? `${formatCount(count)}次` : trimmed;
+}
+
 // Cards are pure functions of their item: memo keeps them untouched while the user types in
 // the search box or other page-level state changes, and across unchanged result lists.
 export const VideoCard = memo(function VideoCard({
@@ -90,7 +105,9 @@ export const VideoCard = memo(function VideoCard({
   footer?: ReactNode;
   showArtist?: boolean;
 }) {
-  const sub = item.currentArtist ?? item.genre ?? "";
+  const sub = item.currentArtist || item.genre || "";
+  const credits = [showArtist ? sub : "", item.uploadTime ?? ""].filter(Boolean).join(" · ");
+  const views = item.views ? formatViews(item.views) : "";
   return (
     <article className="video-card">
       <Link
@@ -102,6 +119,20 @@ export const VideoCard = memo(function VideoCard({
           <Cover src={item.coverUrl} alt={item.title} />
           <div className="card-cover-shade" />
           {item.duration ? <span className="duration-badge">{item.duration}</span> : null}
+          {item.likeRate || views ? (
+            <span className="card-badges">
+              {item.likeRate ? (
+                <span className="card-badge" title={`点赞率 ${item.likeRate}`}>
+                  <ThumbLike16Regular /> {item.likeRate}
+                </span>
+              ) : null}
+              {views ? (
+                <span className="card-badge" title={item.views}>
+                  {views}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
           <span className="card-play" aria-hidden="true">
             <Play24Filled  />
           </span>
@@ -110,16 +141,9 @@ export const VideoCard = memo(function VideoCard({
           {item.title}
         </h3>
         <div className="card-meta">
-          {showArtist && sub ? (
-            <span className="card-artist" title={sub}>
-              <Person24Regular  /> {sub}
-            </span>
-          ) : (
-            <span />
-          )}
-          {item.views ? (
-            <span className="card-views" title={item.views}>
-              <Eye24Regular  /> {item.views}
+          {credits ? (
+            <span className="card-credits" title={credits}>
+              {credits}
             </span>
           ) : null}
         </div>

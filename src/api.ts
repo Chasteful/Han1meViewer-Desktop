@@ -14,6 +14,7 @@ export interface HanimeInfo {
   genre?: string;
   currentArtist?: string;
   reviews?: string;
+  likeRate?: string;
   playlistItemId?: string;
   itemType: number;
   isPlaying: boolean;
