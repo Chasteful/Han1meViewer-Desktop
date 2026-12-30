@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Spinner } from "@fluentui/react-components";
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
+  Spinner,
+} from "@fluentui/react-components";
 import {
   ArrowClockwise24Regular,
   CalendarLtr24Regular,
@@ -20,6 +29,7 @@ export default function AccountPage() {
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   useEffect(() => {
     setAccount(null);
@@ -60,6 +70,7 @@ export default function AccountPage() {
       const next = await api.logout();
       setSession(next);
       setAccount(null);
+      setLogoutConfirmOpen(false);
       showToast("已退出登录", "success");
       navigate("/");
     } catch (e) {
@@ -137,7 +148,7 @@ export default function AccountPage() {
                 type="button"
                 className="btn btn-secondary btn-sm profile-logout"
                 disabled={loggingOut}
-                onClick={() => void logout()}
+                onClick={() => setLogoutConfirmOpen(true)}
               >
                 {loggingOut ? <Spinner size="extra-tiny" /> : null}
                 退出登录
@@ -208,6 +219,42 @@ export default function AccountPage() {
           ) : null}
         </>
       )}
+
+      <Dialog
+        open={logoutConfirmOpen}
+        onOpenChange={(_, data) => {
+          if (!data.open && !loggingOut) setLogoutConfirmOpen(false);
+        }}
+      >
+        <DialogSurface className="login-dialog">
+          <DialogBody>
+            <DialogTitle>退出登录</DialogTitle>
+            <DialogContent>
+              <div className="login-form">
+                <p className="login-lead">将清除站点登录状态（保留 Cloudflare 验证）。</p>
+                <p className="login-note">同时会关闭已打开的登录/验证窗口。</p>
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button
+                appearance="secondary"
+                disabled={loggingOut}
+                onClick={() => setLogoutConfirmOpen(false)}
+              >
+                取消
+              </Button>
+              <Button
+                appearance="primary"
+                disabled={loggingOut}
+                icon={loggingOut ? <Spinner size="extra-tiny" /> : undefined}
+                onClick={() => void logout()}
+              >
+                退出登录
+              </Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
     </div>
   );
 }

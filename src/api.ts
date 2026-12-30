@@ -408,10 +408,12 @@ export const api = {
   likeComment: (args: { csrfToken: string; action: CommentReaction; isPositive: boolean }) =>
     call<CommentReactionResult>("like_comment", args),
 
-  login: (email: string, password: string) =>
-    call<SessionInfo>("login", { email, password }),
+  loginWithCookies: (raw: string) =>
+    call<SessionInfo>("login_with_cookies", { raw }),
   openLoginWindow: () => call<void>("open_login_window"),
   checkLoginWindow: () => call<LoginCheck>("check_login_window"),
+  openVerifyWindow: () => call<void>("open_verify_window"),
+  checkVerifyWindow: () => call<VerifyCheck>("check_verify_window"),
 };
 
 export function formatClock(totalSeconds: number): string {

@@ -6,6 +6,7 @@
 
 pub mod commands;
 pub mod comments;
+pub mod cookie_import;
 pub mod error;
 pub mod media;
 pub mod models;
@@ -13,11 +14,13 @@ pub mod parser;
 pub mod store;
 
 use error::AppError;
+use cookie_import::CookieInput;
 use media::MediaState;
 use models::{HomePage, SessionInfo};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
+use std::time::{SystemTime, UNIX_EPOCH};
 use store::{PersistedJar, Store};
 use tauri::Manager;
 use url::Url;
@@ -191,6 +194,9 @@ pub fn import_cookies(shared: &Shared, cookies: Vec<tauri::webview::cookie::Cook
         .unwrap_or_default();
 
     for cookie in cookies {
+        if cookie.name() == "cf_clearance" {
+            *shared.cf_clearance.write().unwrap() = Some(cookie.value().to_string());
+        }
         let domain = cookie
             .domain()
             .unwrap_or("")
@@ -213,6 +219,54 @@ pub fn import_cookies(shared: &Shared, cookies: Vec<tauri::webview::cookie::Cook
             header.push_str("; HttpOnly");
         }
         shared.jar.import_cookie(&origin, &header);
+    }
+}
+
+/// Import cookies pasted by the user (raw `Cookie` header or JSON export) into the reqwest jar.
+/// Mirrors `CookieJar::import_cookie_input` from Han1meViewer-WinUI3: only cookies for the
+/// configured site host are imported, and a `cf_clearance` cookie is also remembered so logout
+/// can keep the Cloudflare clearance.
+pub fn import_cookie_inputs(shared: &Shared, cookies: &[CookieInput]) {
+    let origin = shared.origin();
+    let host = Url::parse(&origin)
+        .ok()
+        .and_then(|url| url.host_str().map(|h| h.to_ascii_lowercase()))
+        .unwrap_or_default();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+
+    for cookie in cookies {
+        let name = cookie.name.trim();
+        if name.is_empty() {
+            continue;
+        }
+        let domain = cookie_import::normalize_domain(&cookie.domain);
+        if !domain.is_empty() && domain != host && !host.ends_with(&format!(".{domain}")) {
+            continue;
+        }
+        if name == "cf_clearance" {
+            *shared.cf_clearance.write().unwrap() = Some(cookie.value.clone());
+        }
+        let mut header = format!("{name}={}", cookie.value);
+        header.push_str(&format!(
+            "; Path={}",
+            cookie_import::normalize_path(&cookie.path)
+        ));
+        if !domain.is_empty() {
+            header.push_str(&format!("; Domain={domain}"));
+        }
+        if cookie.secure {
+            header.push_str("; Secure");
+        }
+        if cookie.http_only {
+            header.push_str("; HttpOnly");
+        }
+        if cookie.expires > 0 {
+            header.push_str(&format!("; Max-Age={}", (cookie.expires - now).max(0)));
+        }
+        shared.jar.import_cookie(&format!("https://{host}/"), &header);
     }
 }
 
@@ -333,7 +387,7 @@ pub fn run() {
             commands::get_video,
             commands::get_search_options,
             commands::get_session,
-            commands::login,
+            commands::login_with_cookies,
             commands::open_login_window,
             commands::check_login_window,
             commands::open_verify_window,

@@ -5,8 +5,8 @@ use crate::error::AppError;
 use crate::models::*;
 use crate::parser;
 use crate::{
-    fetch_html, finalize_login, refresh_session, session_from_home, AppState, LOGIN_WINDOW_LABEL,
-    USER_AGENT, VERIFY_WINDOW_LABEL,
+    cookie_import, fetch_html, finalize_login, import_cookie_inputs, refresh_session,
+    session_from_home, AppState, LOGIN_WINDOW_LABEL, USER_AGENT, VERIFY_WINDOW_LABEL,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -297,99 +297,32 @@ pub fn get_session(state: State<'_, AppState>) -> SessionInfo {
     state.shared.session()
 }
 
-/// Sign in directly with the site account (email + password) — no WebView involved.
+/// Sign in by importing cookies copied from a browser.
 ///
-/// Same flow as the original Hanime1Viewer app: fetch `/login` for the Laravel CSRF
-/// `_token`, POST the credentials (reqwest stores the resulting cookies in the shared jar),
-/// then re-read the session from the home page. Rejected credentials send the site back to
-/// the `/login` form, which is how we detect a failed sign-in.
+/// Mirrors `AuthDialogs.cpp` / `AppServices::login_with_cookies` from Han1meViewer-WinUI3:
+/// parse the raw `Cookie` header or JSON export, import the cookies into the reqwest jar,
+/// then verify them with a fresh session check.
 #[tauri::command]
-pub async fn login(
+pub async fn login_with_cookies(
     app: AppHandle,
     state: State<'_, AppState>,
-    email: String,
-    password: String,
+    raw: String,
 ) -> Result<SessionInfo, AppError> {
-    let email = email.trim();
-    if email.is_empty() {
-        return Err(AppError::invalid("请输入邮箱地址。"));
-    }
-    if password.is_empty() {
-        return Err(AppError::invalid("请输入密码。"));
-    }
-    let shared = &state.shared;
-    let login_url = join(&shared.base()?, "login")?;
-    let (html, final_url) = fetch_html(&state.api, login_url.clone()).await?;
-    if !is_login_url(&final_url) {
-        // Already signed in: the site redirects `/login` to the home page.
-        let session = refresh_session(shared, &state.api).await?;
-        if session.logged_in {
-            emit_session(&app, &session);
-            return Ok(session);
-        }
-        return Err(AppError::auth("当前会话已失效，请重试或使用网页登录。"));
-    }
-    let token = parser::extract_token_from_login_page(&html)
-        .ok_or_else(|| AppError::parse("未能从登录页面获取安全令牌，请稍后重试。"))?;
-    let response = state
-        .api
-        .post(login_url.clone())
-        .header(reqwest::header::REFERER, login_url.as_str())
-        .header(reqwest::header::ORIGIN, shared.origin())
-        .header("X-CSRF-TOKEN", token.as_str())
-        .form(&[
-            ("_token", token.as_str()),
-            ("email", email),
-            ("password", password.as_str()),
-        ])
-        .send()
-        .await
-        .map_err(|err| {
-            if err.is_timeout() {
-                AppError::network("登录请求超时，请检查网络连接后重试。")
-            } else if err.is_connect() {
-                AppError::network("无法连接到站点，请检查网络连接或设置中的站点地址。")
-            } else {
-                AppError::network(format!("登录请求失败：{err}"))
-            }
-        })?;
-    let status = response.status();
-    let cf_challenge = response
-        .headers()
-        .get("cf-mitigated")
-        .and_then(|value| value.to_str().ok())
-        .map(|value| value.eq_ignore_ascii_case("challenge"))
-        .unwrap_or(false);
-    if cf_challenge {
-        return Err(AppError::new(
-            "cloudflare",
-            "站点要求完成 Cloudflare 人机验证，请在验证窗口中完成验证。",
+    let cookies = cookie_import::parse_cookie_import(&raw);
+    if cookies.is_empty() {
+        return Err(AppError::invalid(
+            "未找到有效的 Cookies，请检查格式后重试。",
         ));
     }
-    if status.as_u16() == 403 || status.as_u16() == 429 {
-        return Err(AppError::blocked(format!(
-            "站点返回了 HTTP {}，可能触发了访问限制（Cloudflare / IP 限制）。请稍后再试，或使用网页登录。",
-            status.as_u16()
-        )));
-    }
-    if status.as_u16() == 419 {
-        return Err(AppError::auth("登录表单已过期，请重试。"));
-    }
-    if !status.is_success() {
-        return Err(AppError::network(format!(
-            "登录请求失败（HTTP {}）。",
-            status.as_u16()
-        )));
-    }
-    let final_url = response.url().clone();
-    if is_login_url(&final_url) {
-        return Err(AppError::auth("邮箱或密码不正确，请检查后重试。"));
-    }
+    let shared = &state.shared;
+    import_cookie_inputs(shared, &cookies);
     let session = refresh_session(shared, &state.api).await?;
-    if !session.logged_in {
-        return Err(AppError::auth("登录未成功，请检查邮箱和密码后重试。"));
-    }
     emit_session(&app, &session);
+    if !session.logged_in {
+        return Err(AppError::auth(
+            "Cookies 已导入，但未检测到登录状态。请确认 Cookies 来自已登录的浏览器且未过期。",
+        ));
+    }
     Ok(session)
 }
 
