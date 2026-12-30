@@ -361,7 +361,6 @@ export default function SearchPage() {
             onClick={() => setShowAdvanced((v) => !v)}
           >
             <Filter24Regular /> 高级筛选
-            {activeFilterCount > 0 ? <span className="count-badge">{activeFilterCount}</span> : null}
           </button>
         </div>
 

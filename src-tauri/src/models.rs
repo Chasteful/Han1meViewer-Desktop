@@ -142,6 +142,9 @@ pub struct Artist {
     pub avatar_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub genre: Option<String>,
+    /// Numeric uploader id from the avatar anchor (`/user/<id>`); opens the uploader homepage.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -336,6 +339,43 @@ mod settings_tests {
         let restored: Settings = serde_json::from_str(&json).unwrap();
         assert!(restored.disable_blur);
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UserActivityItem {
+    pub video_code: String,
+    pub cover_url: String,
+    pub label: String,
+    pub content: String,
+    pub likes_text: String,
+    pub time_text: String,
+    pub target_url: String,
+    pub is_reply: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UserPage {
+    pub user_id: String,
+    pub name: String,
+    pub avatar_url: String,
+    pub subscriber_count: i64,
+    pub video_count: i64,
+    pub videos: Vec<HanimeInfo>,
+    pub playlists: Vec<PlaylistSummary>,
+    pub histories: Vec<HanimeInfo>,
+    pub saves: Vec<HanimeInfo>,
+    pub likes: Vec<HanimeInfo>,
+    pub activities: Vec<UserActivityItem>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub csrf_token: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subscribe_artist_id: Option<String>,
+    pub can_subscribe: bool,
+    pub is_subscribed: bool,
+    pub total_pages: u32,
+    pub page: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

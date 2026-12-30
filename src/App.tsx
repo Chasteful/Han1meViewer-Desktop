@@ -21,6 +21,7 @@ import PlaylistDetailPage from "./pages/PlaylistDetailPage";
 import HistoryPage from "./pages/HistoryPage";
 import SettingsPage from "./pages/SettingsPage";
 import AccountPage from "./pages/AccountPage";
+import UserPage from "./pages/UserPage";
 
 const THEME_MEDIA = "(prefers-color-scheme: dark)";
 
@@ -172,6 +173,7 @@ function ThemedApp() {
             <Route path="/playlists" element={<PlaylistsPage />} />
             <Route path="/playlists/:code" element={<PlaylistDetailPage />} />
             <Route path="/history" element={<HistoryPage />} />
+            <Route path="/user/:id" element={<UserPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

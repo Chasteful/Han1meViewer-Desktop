@@ -158,6 +158,24 @@ pub fn video_code_from(raw: &str) -> Option<String> {
         .map(|m| m.as_str().to_string())
 }
 
+/// Extract the numeric uploader id from a `/user/<id>` link (also accepts full URLs).
+pub fn user_id_from_href(raw: &str) -> Option<String> {
+    static RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"/user/(\d+)(?:[/?#]|$)").expect("valid user id regex")
+    });
+    RE.captures(raw.trim())
+        .and_then(|caps| caps.get(1))
+        .map(|m| m.as_str().to_string())
+}
+
+fn user_id_from_anchor_ancestors(el: ElementRef<'_>) -> Option<String> {
+    el.ancestors()
+        .filter_map(ElementRef::wrap)
+        .filter(|node| node.value().name() == "a")
+        .filter_map(|anchor| attr(anchor, "href"))
+        .find_map(|href| user_id_from_href(&href))
+}
+
 fn script_texts(body: ElementRef<'_>) -> Vec<String> {
     body.select(&css("script"))
         .map(|script| script.text().collect::<String>())
@@ -651,7 +669,7 @@ pub fn parse_playlist_summaries(html: &str, base: &str) -> PlaylistsResult {
                     .map(|(_, value)| value.to_string())
             })
             .or_else(|| resolved.split_once("list=").map(|(_, rest)| rest.to_string()))
-            .or_else(|| resolved.split_once('=').map(|(_, rest)| rest.to_string()));
+            .map(|code| code.split('&').next().unwrap_or("").to_string());
         let Some(list_code) = list_code.filter(|code| !code.is_empty()) else {
             continue;
         };
@@ -685,6 +703,202 @@ pub fn parse_playlist_summaries(html: &str, base: &str) -> PlaylistsResult {
 // ---------------------------------------------------------------------------------------------
 // User account page
 // ---------------------------------------------------------------------------------------------
+
+fn parse_activity_row(row: ElementRef<'_>, base: &str) -> Option<UserActivityItem> {
+    let info = select_first(row, "div.playlist-video-card").unwrap_or(row);
+    let thumb = select_first(info, "div.video-thumb-container")
+        .or_else(|| select_first(row, "div.video-thumb-container"))
+        .unwrap_or(info);
+    let title_link = select_first(info, "h4.video-title a")
+        .or_else(|| select_first(row, "h4.video-title a"));
+    let link = title_link
+        .or_else(|| select_first(info, "div.video-thumb-container a"))
+        .or_else(|| select_first(thumb, "a"));
+    let href = attr(link?, "href")?;
+    let target_url = absolute_url(base, &href);
+    let video_code = video_code_from(&target_url).or_else(|| video_code_from(&href))?;
+    let cover_el = select_first(info, "img.main-thumb")
+        .or_else(|| select_first(row, "img.main-thumb"))
+        .or_else(|| select_first(row, "img"));
+    let cover_url = cover_el
+        .and_then(|img| {
+            attr(img, "data-src")
+                .filter(|s| !s.is_empty())
+                .or_else(|| attr(img, "src"))
+        })
+        .map(|raw| absolute_url(base, &raw))
+        .unwrap_or_default();
+    let label = select_first(row, "div.meta-author a")
+        .map(text_of)
+        .filter(|text| !text.is_empty())
+        .or_else(|| select_first(row, "div.meta-author").map(text_of))
+        .unwrap_or_default();
+    let content = link
+        .map(text_of)
+        .or_else(|| title_link.map(text_of))
+        .unwrap_or_default();
+    if label.is_empty() && content.is_empty() {
+        return None;
+    }
+    let mut likes_text = String::new();
+    let mut time_text = String::new();
+    let mut is_reply = attr(row, "id")
+        .map(|id| id.contains("-comments-reply-"))
+        .unwrap_or(false);
+    for span in select_all(row, "div.meta-stats span") {
+        let text = text_of(span);
+        if text.contains('赞') {
+            if likes_text.is_empty() {
+                likes_text = text;
+            }
+        } else if text == "回复" {
+            is_reply = true;
+        } else if text != "评论" && time_text.is_empty() {
+            time_text = text;
+        }
+    }
+    Some(UserActivityItem {
+        video_code,
+        cover_url,
+        label,
+        content,
+        likes_text,
+        time_text,
+        target_url,
+        is_reply,
+    })
+}
+
+/// Port of WinUI3 `parse_user_page`: profile header, home preview sections, standalone video /
+/// playlist lists, comment/reply activity rows and subscribe form data.
+pub fn parse_user_page(html: &str, base: &str, page: u32) -> Result<UserPage, AppError> {
+    let doc = Html::parse_document(html);
+    let body = doc.root_element();
+    if let Some(message) = extract_form_error(body) {
+        return Err(AppError::invalid(message));
+    }
+
+    let name = select_first(body, "h1.profile-display-name")
+        .map(text_of)
+        .unwrap_or_default();
+    let user_id = select_first(body, "div.profile-sub-stats-id")
+        .map(text_of)
+        .map(|text| {
+            text.chars()
+                .filter(char::is_ascii_digit)
+                .collect::<String>()
+        })
+        .unwrap_or_default();
+    if name.is_empty() && user_id.is_empty() {
+        return Err(AppError::parse(
+            "无法解析用户主页（页面结构可能已变化，或该用户不存在）。",
+        ));
+    }
+    let avatar_url = select_first(body, "div.profile-avatar-wrapper img")
+        .or_else(|| select_first(body, "img#video-user-avatar"))
+        .and_then(|img| {
+            attr(img, "data-src")
+                .filter(|s| !s.is_empty())
+                .or_else(|| attr(img, "src"))
+        })
+        .map(|raw| absolute_url(base, &raw))
+        .unwrap_or_default();
+    let stats_text = select_first(body, "div.profile-sub-stats-new-line")
+        .map(text_of)
+        .unwrap_or_default()
+        .replace(',', "");
+    let stat_numbers: Vec<i64> = Regex::new(r"\d+")
+        .expect("valid stat digits regex")
+        .find_iter(&stats_text)
+        .filter_map(|m| m.as_str().parse::<i64>().ok())
+        .collect();
+    let subscriber_count = stat_numbers.first().copied().unwrap_or(0);
+    let video_count = stat_numbers.get(1).copied().unwrap_or(0);
+
+    let home_layout = select_first(body, "a.horizontal-row-title").is_some();
+    let mut videos = Vec::new();
+    let mut histories = Vec::new();
+    let mut saves = Vec::new();
+    let mut likes = Vec::new();
+    let mut activities = Vec::new();
+
+    if home_layout {
+        for anchor in select_all(body, "a.horizontal-row-title") {
+            let href = attr(anchor, "href").unwrap_or_default();
+            let Some(section) = anchor.next_sibling_element() else {
+                continue;
+            };
+            let cards = extract_normal_cards(section, "div.video-item-container", base);
+            if href.contains("/histories") {
+                histories.extend(cards);
+            } else if href.contains("/saves") {
+                saves.extend(cards);
+            } else if href.contains("/likes") {
+                likes.extend(cards);
+            } else {
+                videos.extend(cards);
+            }
+        }
+    } else {
+        videos = extract_normal_cards(
+            body,
+            "div.horizontal-row div[class^=user-tab-item-wrapper]",
+            base,
+        );
+        activities = select_by_class(body, "user-activity-row")
+            .into_iter()
+            .filter_map(|row| parse_activity_row(row, base))
+            .collect();
+        if activities.is_empty() && videos.is_empty() {
+            videos = extract_normal_cards(body, "div[class^=horizontal-card]", base);
+        }
+    }
+
+    let playlist_result = parse_playlist_summaries(html, base);
+    let profile_csrf = select_first(body, "meta[name=csrf-token]")
+        .and_then(|meta| attr(meta, "content"))
+        .filter(|value| !value.is_empty())
+        .or_else(|| first_input_value(body, "input[name=_token]"));
+    let subscribe_form = select_first(body, "#user-subscribe-form");
+    let can_subscribe = subscribe_form.is_some();
+    let subscribe_artist_id = subscribe_form.and_then(|form| {
+        first_input_value(form, "input[name=subscribe-artist-id]")
+            .or_else(|| first_input_value(form, "input[name=subscribe-user-id]"))
+    });
+    let is_subscribed = subscribe_form
+        .map(|form| {
+            first_input_value(form, "input[name=subscribe-status]").as_deref() == Some("1")
+                || select_first(form, "#user-subscribe-btn")
+                    .or_else(|| select_first(form, "button[type=submit]"))
+                    .map(text_of)
+                    .map(|text| text.contains('已'))
+                    .unwrap_or(false)
+        })
+        .unwrap_or(false);
+    let csrf_token = subscribe_form
+        .and_then(|form| first_input_value(form, "input[name=_token]"))
+        .or(profile_csrf);
+
+    Ok(UserPage {
+        user_id,
+        name,
+        avatar_url,
+        subscriber_count,
+        video_count,
+        videos,
+        playlists: playlist_result.playlists,
+        histories,
+        saves,
+        likes,
+        activities,
+        csrf_token,
+        subscribe_artist_id,
+        can_subscribe,
+        is_subscribed,
+        total_pages: parse_list_max_page(body).max(page).max(1),
+        page,
+    })
+}
 
 fn extract_form_error(body: ElementRef<'_>) -> Option<String> {
     for selector in [
@@ -1222,15 +1436,29 @@ pub fn parse_video(html: &str, base: &str) -> Result<HanimeVideo, AppError> {
     let (versions, current_version_key) = parse_video_versions(body);
 
     // Artist block
-    let artist_avatar = select_first(
+    let artist_avatar_el = select_first(
         body,
         "div.video-details-wrapper > div > a > div > img[style*='position: absolute'][style*='border-radius: 50%']",
-    )
-    .map(|img| {
+    );
+    let artist_avatar = artist_avatar_el.clone().map(|img| {
         let raw = img.value().attr("src").unwrap_or("");
         absolute_url(base, raw)
     })
     .filter(|url| !url.is_empty());
+    // The round avatar (and the name) sit inside an anchor pointing at `/user/<id>`.
+    let artist_user_id = artist_avatar_el
+        .and_then(|img| user_id_from_anchor_ancestors(img))
+        .or_else(|| {
+            select_first(body, "#video-artist-name")
+                .and_then(|name_el| {
+                    name_el
+                        .ancestors()
+                        .filter_map(ElementRef::wrap)
+                        .find(|el| el.value().name() == "a")
+                        .and_then(|anchor| attr(anchor, "href"))
+                })
+                .and_then(|href| user_id_from_href(&href))
+        });
     let artist = select_first(body, "#video-artist-name").and_then(|name_el| {
         let name = text_of(name_el);
         if name.is_empty() {
@@ -1241,6 +1469,7 @@ pub fn parse_video(html: &str, base: &str) -> Result<HanimeVideo, AppError> {
             name,
             avatar_url: artist_avatar,
             genre,
+            user_id: artist_user_id,
         })
     });
 

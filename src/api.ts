@@ -128,6 +128,7 @@ export interface Artist {
   name: string;
   avatarUrl?: string;
   genre?: string;
+  userId?: string;
 }
 
 export interface HanimeVideo {
@@ -203,6 +204,46 @@ export interface UserAccount {
   subscriberCount: number;
   videoCount: number;
   emailEditable: boolean;
+}
+
+export type UserSection =
+  | "home"
+  | "videos"
+  | "playlists"
+  | "histories"
+  | "saves"
+  | "likes"
+  | "comments";
+
+export interface UserActivityItem {
+  videoCode: string;
+  coverUrl: string;
+  label: string;
+  content: string;
+  likesText: string;
+  timeText: string;
+  targetUrl: string;
+  isReply: boolean;
+}
+
+export interface UserPage {
+  userId: string;
+  name: string;
+  avatarUrl: string;
+  subscriberCount: number;
+  videoCount: number;
+  videos: HanimeInfo[];
+  playlists: PlaylistSummary[];
+  histories: HanimeInfo[];
+  saves: HanimeInfo[];
+  likes: HanimeInfo[];
+  activities: UserActivityItem[];
+  csrfToken?: string;
+  subscribeArtistId?: string;
+  canSubscribe: boolean;
+  isSubscribed: boolean;
+  totalPages: number;
+  page: number;
 }
 
 export interface SessionInfo {
@@ -392,6 +433,23 @@ export const api = {
   getOnlineHistory: (sort: string, page = 1) =>
     call<MyListResult>("get_online_history", { sort, page }),
   getUserAccount: () => call<UserAccount>("get_user_account"),
+  getUser: (
+    userId: string,
+    options: { page?: number; section?: UserSection; sort?: string; sub?: string } = {},
+  ) =>
+    call<UserPage>("get_user", {
+      userId,
+      page: options.page ?? 1,
+      section: options.section ?? "home",
+      sort: options.sort,
+      sub: options.sub,
+    }),
+  setSubscribe: (args: {
+    userId: string;
+    artistId: string;
+    subscribe: boolean;
+    csrfToken: string;
+  }) => call<void>("set_subscribe", args),
   logout: () => call<SessionInfo>("logout"),
 
   getHistory: () => call<HistoryEntry[]>("get_history"),

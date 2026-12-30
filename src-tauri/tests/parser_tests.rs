@@ -4,8 +4,8 @@
 
 use han1me_viewer_lib::parser::{
     absolute_url, extract_error_message, extract_token_from_login_page, parse_home, parse_my_list,
-    parse_playlist_page, parse_playlist_summaries, parse_search, parse_user_account, parse_video,
-    video_code_from,
+    parse_playlist_page, parse_playlist_summaries, parse_search, parse_user_account, parse_user_page,
+    parse_video, user_id_from_href, video_code_from,
 };
 use han1me_viewer_lib::store::normalize_base_url;
 
@@ -395,6 +395,80 @@ fn parse_user_account_surfaces_form_errors() {
 
     let err = parse_user_account("<html><body>empty</body></html>", BASE).unwrap_err();
     assert_eq!(err.code, "parse");
+}
+
+#[test]
+fn parse_user_page_extracts_profile_home_and_playlists() {
+    let item = card("9001", "Uploaded One").replace(
+        "class=\"horizontal-card\"",
+        "class=\"video-item-container\"",
+    );
+    let html = format!(
+        r#"<html><head><meta name="csrf-token" content="meta-token"></head><body>
+        <h1 class="profile-display-name">Uploader Name</h1>
+        <div class="profile-sub-stats-id">ID : 12345</div>
+        <div class="profile-avatar-wrapper"><img src="/avatars/user.jpg"></div>
+        <div class="profile-sub-stats-new-line">1,234 位订阅者 56 个视频</div>
+        <a class="horizontal-row-title" href="/user/12345/likes">点赞的视频</a>
+        <div class="horizontal-row">{item}</div>
+        <div class="user-tab-item-wrapper"><a class="video-link" href="/playlist?list=pl42&amp;page=1"><img class="main-thumb" src="/img/pl.jpg"></a><div class="title">My Playlist</div><div class="stat-item">3 videos</div></div>
+        <form id="user-subscribe-form"><input type="hidden" name="_token" value="form-token"><input type="hidden" name="subscribe-artist-id" value="77"><input type="hidden" name="subscribe-status" value=""></form>
+        </body></html>"#
+    );
+    let page = parse_user_page(&html, BASE, 1).expect("user page should parse");
+    assert_eq!(page.user_id, "12345");
+    assert_eq!(page.name, "Uploader Name");
+    assert_eq!(page.avatar_url, "https://hanime1.me/avatars/user.jpg");
+    assert_eq!(page.subscriber_count, 1234);
+    assert_eq!(page.video_count, 56);
+    assert_eq!(page.likes.len(), 1);
+    assert_eq!(page.likes[0].video_code, "9001");
+    assert!(page.videos.is_empty());
+    assert_eq!(page.playlists.len(), 1);
+    assert_eq!(page.playlists[0].list_code, "pl42");
+    assert_eq!(page.playlists[0].title, "My Playlist");
+    assert!(page.can_subscribe);
+    assert!(!page.is_subscribed);
+    assert_eq!(page.subscribe_artist_id.as_deref(), Some("77"));
+    assert_eq!(page.csrf_token.as_deref(), Some("form-token"));
+    assert_eq!(page.total_pages, 1);
+}
+
+#[test]
+fn parse_user_page_extracts_activity_rows_and_pagination() {
+    let html = r#"<html><body>
+        <h1 class="profile-display-name">Uploader</h1>
+        <div class="user-activity-row" id="user-comments-reply-1">
+          <div class="playlist-video-card">
+            <div class="video-thumb-container"><a href="/watch?v=555"><img class="main-thumb" src="/covers/555.jpg"></a></div>
+            <h4 class="video-title"><a href="/watch?v=555">Reply text</a></h4>
+          </div>
+          <div class="meta-author"><a>Alice</a></div>
+          <div class="meta-stats"><span>2 赞</span><span>回复</span><span>刚刚</span></div>
+        </div>
+        <ul class="pagination"><li><a class="page-link" href="/user/1/comments?page=3">3</a></li></ul>
+        </body></html>"#;
+    let page = parse_user_page(html, BASE, 1).expect("activity page should parse");
+    assert_eq!(page.activities.len(), 1);
+    let activity = &page.activities[0];
+    assert_eq!(activity.video_code, "555");
+    assert_eq!(activity.label, "Alice");
+    assert_eq!(activity.content, "Reply text");
+    assert_eq!(activity.likes_text, "2 赞");
+    assert_eq!(activity.time_text, "刚刚");
+    assert!(activity.is_reply);
+    assert_eq!(activity.target_url, "https://hanime1.me/watch?v=555");
+    assert_eq!(page.total_pages, 3);
+}
+
+#[test]
+fn user_id_is_extracted_from_profile_links() {
+    assert_eq!(user_id_from_href("/user/67890").as_deref(), Some("67890"));
+    assert_eq!(
+        user_id_from_href("https://hanime1.me/user/67890?tab=video").as_deref(),
+        Some("67890")
+    );
+    assert_eq!(user_id_from_href("/artist/9"), None);
 }
 
 // ---------------------------------------------------------------------------------------------

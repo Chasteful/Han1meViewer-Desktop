@@ -400,6 +400,8 @@ pub fn run() {
             commands::get_playlist,
             commands::get_playlists,
             commands::get_user_account,
+            commands::get_user,
+            commands::set_subscribe,
             commands::set_favorite,
             commands::set_my_list,
             commands::create_playlist,

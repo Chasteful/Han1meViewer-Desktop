@@ -32,6 +32,7 @@ import {
   api,
   errorMessage,
   formatClock,
+  type Artist,
   type HanimeInfo,
   type HanimeVideo,
   type HistoryEntry,
@@ -84,6 +85,37 @@ function pickPreferredIndex(sources: VideoSource[], preferred: string): number {
 function incrementCount(previous: number | undefined, delta: number): number | undefined {
   if (previous === undefined) return undefined;
   return Math.max(0, previous + delta);
+}
+
+function ArtistBadge({ artist }: { artist: Artist }) {
+  const content = (
+    <>
+      <Avatar url={artist.avatarUrl} name={artist.name} size={44} />
+      <span className="artist-info">
+        <span className="artist-name">
+          {artist.name}
+          {artist.userId ? <Checkmark24Regular /> : null}
+        </span>
+        {artist.genre ? <span className="artist-genre">{artist.genre}</span> : null}
+      </span>
+    </>
+  );
+  if (!artist.userId) {
+    return (
+      <span className="artist-link is-static" title={artist.name}>
+        {content}
+      </span>
+    );
+  }
+  return (
+    <Link
+      to={`/user/${encodeURIComponent(artist.userId)}`}
+      className="artist-link"
+      title="访问作者主页"
+    >
+      {content}
+    </Link>
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -680,21 +712,7 @@ export default function VideoPage() {
 
       <div className="video-info-card">
         <div className="info-top">
-          {video.artist ? (
-            <Link
-              to={`/search?q=${encodeURIComponent(video.artist.name)}`}
-              className="artist-link"
-              title="搜索这位作者"
-            >
-              <Avatar url={video.artist.avatarUrl} name={video.artist.name} size={44} />
-              <span className="artist-info">
-                <span className="artist-name">{video.artist.name}</span>
-                {video.artist.genre ? <span className="artist-genre">{video.artist.genre}</span> : null}
-              </span>
-            </Link>
-          ) : (
-            <span />
-          )}
+          {video.artist ? <ArtistBadge artist={video.artist} /> : <span />}
           <div className="info-extra">
             {video.commentCount || commentCount !== undefined ? <span>评论 {commentCount ?? video.commentCount}</span> : null}
             {video.favTimes ? <span>收藏 {video.favTimes}</span> : null}

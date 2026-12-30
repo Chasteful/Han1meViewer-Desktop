@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Spinner } from "@fluentui/react-components";
-import { ArrowClockwise24Regular, DismissRegular, Heart24Regular, History24Regular, Person24Regular } from "@fluentui/react-icons";
+import {
+  ArrowClockwise24Regular,
+  DismissRegular,
+  Heart24Regular,
+  History24Regular,
+  List24Regular,
+  Person24Regular,
+} from "@fluentui/react-icons";
 import {
   api,
   errorCode,
@@ -145,25 +152,38 @@ export default function MyListPage({ kind }: { kind: "likes" | "saves" }) {
           </button>
         </div>
 
-        {tab === "online" ? (
-          <label className="inline-field">
-            <span className="inline-field-label">排序</span>
-            <select
-              className="select select-sm"
-              value={sort}
-              onChange={(event) => {
-                setPage(1);
-                setSort(event.target.value);
-              }}
+        <div className="mylist-toolbar-actions">
+          {tab === "online" ? (
+            <label className="inline-field">
+              <span className="inline-field-label">排序</span>
+              <select
+                className="select select-sm"
+                value={sort}
+                onChange={(event) => {
+                  setPage(1);
+                  setSort(event.target.value);
+                }}
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <div className="mylist-toolbar-links">
+            <Link
+              to="/favorites"
+              className={`mylist-toolbar-link${kind === "likes" ? " is-active" : ""}`}
             >
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
+              <Heart24Regular /> 我的收藏
+            </Link>
+            <Link to="/playlists" className="mylist-toolbar-link">
+              <List24Regular /> 播放列表
+            </Link>
+          </div>
+        </div>
       </div>
 
       {authNeeded && !session.loggedIn ? (

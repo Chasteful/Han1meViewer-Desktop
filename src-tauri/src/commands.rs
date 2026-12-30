@@ -710,6 +710,104 @@ pub async fn get_user_account(state: State<'_, AppState>) -> Result<UserAccount,
     Ok(account)
 }
 
+#[tauri::command]
+pub async fn get_user(
+    state: State<'_, AppState>,
+    user_id: String,
+    page: Option<u32>,
+    section: Option<String>,
+    sort: Option<String>,
+    sub: Option<String>,
+) -> Result<UserPage, AppError> {
+    let raw = user_id.trim();
+    let id = if raw.chars().all(|c| c.is_ascii_digit()) && !raw.is_empty() {
+        raw.to_string()
+    } else {
+        parser::user_id_from_href(raw)
+            .ok_or_else(|| AppError::invalid("无效的用户 ID。"))?
+    };
+    let page = page.unwrap_or(1).max(1);
+    let section = section.as_deref().unwrap_or("home");
+    let path = match section {
+        "home" => format!("user/{id}"),
+        "videos" => format!("user/{id}/uploaded"),
+        "playlists" => format!("user/{id}/playlists"),
+        "histories" => format!("user/{id}/histories"),
+        "saves" => format!("user/{id}/saves"),
+        "likes" => format!("user/{id}/likes"),
+        "comments" => format!("user/{id}/comments"),
+        _ => return Err(AppError::invalid("未知的用户主页分区。")),
+    };
+    let mut url = join(&state.shared.base()?, &path)?;
+    {
+        let mut pairs = url.query_pairs_mut();
+        if section != "home" {
+            let sort = match sort.as_deref() {
+                Some("popular") => "popular",
+                Some("oldest") => "oldest",
+                _ => "latest",
+            };
+            pairs.append_pair("sort", sort);
+        }
+        if matches!(section, "likes" | "comments") {
+            let sub = match sub.as_deref() {
+                Some("video") => "video",
+                Some("comment") => "comment",
+                Some("reply") => "reply",
+                _ => "all",
+            };
+            if section == "comments" || sub != "all" {
+                pairs.append_pair("sub", sub);
+            }
+        }
+        pairs.append_pair("page", &page.to_string());
+    }
+    let (html, final_url) = fetch_page(&state, url).await?;
+    if is_login_url(&final_url) {
+        return Err(AppError::auth("请先登录后再查看该用户主页。"));
+    }
+    let mut result = parser::parse_user_page(&html, final_url.as_str(), page)?;
+    let media = &state.shared.media;
+    result.avatar_url = proxify_url(media, &result.avatar_url);
+    proxify_cards(media, &mut result.videos);
+    for activity in &mut result.activities {
+        activity.cover_url = proxify_url(media, &activity.cover_url);
+    }
+    for playlist in &mut result.playlists {
+        playlist.cover_url = playlist
+            .cover_url
+            .as_deref()
+            .map(|cover| proxify_url(media, cover));
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+pub async fn set_subscribe(
+    state: State<'_, AppState>,
+    user_id: String,
+    artist_id: String,
+    subscribe: bool,
+    csrf_token: String,
+) -> Result<(), AppError> {
+    let user_id = user_id.trim();
+    let artist_id = artist_id.trim();
+    if user_id.is_empty()
+        || !user_id.chars().all(|c| c.is_ascii_digit())
+        || artist_id.is_empty()
+    {
+        return Err(AppError::invalid("当前无法订阅该用户。"));
+    }
+    let fields = [
+        ("_token", csrf_token.trim().to_string()),
+        ("subscribe-user-id", user_id.to_string()),
+        ("subscribe-artist-id", artist_id.to_string()),
+        ("subscribe-status", if subscribe { "" } else { "1" }.to_string()),
+    ];
+    submit_form(&state, "subscribe", &csrf_token, &fields, false).await?;
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------------------------
 // Mutations
 // ---------------------------------------------------------------------------------------------
