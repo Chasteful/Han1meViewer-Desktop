@@ -25,7 +25,6 @@ import {
   EmptyState,
   ErrorPanel,
   LoadingBlock,
-  PageHeader,
   Pagination,
   VideoGrid,
   formatCount,
@@ -310,7 +309,6 @@ export default function UserPage() {
   if (!data) {
     return (
       <div className="page user-page">
-        <PageHeader title="用户主页" subtitle="查看上传者的影片、播放清单与动态。" />
         {loading ? (
           <LoadingBlock label="正在加载用户主页…" />
         ) : authNeeded ? (

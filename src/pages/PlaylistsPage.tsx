@@ -20,7 +20,7 @@ export default function PlaylistsPage() {
   const [page, setPage] = useState(1);
   const [reloadTick, setReloadTick] = useState(0);
   const [data, setData] = useState<PlaylistsResult | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(session.loggedIn);
   const [error, setError] = useState<string | null>(null);
   const [authNeeded, setAuthNeeded] = useState(false);
 
@@ -37,6 +37,13 @@ export default function PlaylistsPage() {
 
   useEffect(() => {
     let cancelled = false;
+    if (!session.loggedIn) {
+      setData(null);
+      setLoading(false);
+      setError(null);
+      setAuthNeeded(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     setAuthNeeded(false);
@@ -114,14 +121,17 @@ export default function PlaylistsPage() {
         }
       />
 
-      {authNeeded && !session.loggedIn ? (
+      {!session.loggedIn || authNeeded ? (
         <EmptyState
-          icon={<Person24Regular />}
-          title="需要登录"
-          description="登录 Hanime1 账号后即可查看和管理你的播放列表。"
+          title={session.loggedIn ? "登录状态已过期" : "需要登录"}
+          description={
+            session.loggedIn
+              ? error || "登录状态已过期，请重新登录后查看和管理你的播放列表。"
+              : "登录 Hanime1 账号后即可查看和管理你的播放列表。"
+          }
           action={
             <button type="button" className="btn btn-primary" onClick={() => setLoginDialogOpen(true)}>
-              登录 / 注册
+              {session.loggedIn ? "重新登录" : "登录 / 注册"}
             </button>
           }
         />

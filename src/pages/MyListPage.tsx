@@ -6,7 +6,6 @@ import {
   DismissRegular,
   Heart24Regular,
   History24Regular,
-  List24Regular,
   Person24Regular,
 } from "@fluentui/react-icons";
 import {
@@ -42,7 +41,7 @@ export default function MyListPage({ kind }: { kind: "likes" | "saves" }) {
 
   const [result, setResult] = useState<MyListResult | null>(null);
   const [online, setOnline] = useState<MyListResult | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(session.loggedIn);
   const [error, setError] = useState<string | null>(null);
   const [authNeeded, setAuthNeeded] = useState(false);
   const [busyCode, setBusyCode] = useState<string | null>(null);
@@ -63,6 +62,14 @@ export default function MyListPage({ kind }: { kind: "likes" | "saves" }) {
 
   useEffect(() => {
     let cancelled = false;
+    if (!session.loggedIn) {
+      setResult(null);
+      setOnline(null);
+      setLoading(false);
+      setError(null);
+      setAuthNeeded(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     setAuthNeeded(false);
@@ -152,48 +159,38 @@ export default function MyListPage({ kind }: { kind: "likes" | "saves" }) {
           </button>
         </div>
 
-        <div className="mylist-toolbar-actions">
-          {tab === "online" ? (
-            <label className="inline-field">
-              <span className="inline-field-label">排序</span>
-              <select
-                className="select select-sm"
-                value={sort}
-                onChange={(event) => {
-                  setPage(1);
-                  setSort(event.target.value);
-                }}
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <div className="mylist-toolbar-links">
-            <Link
-              to="/favorites"
-              className={`mylist-toolbar-link${kind === "likes" ? " is-active" : ""}`}
+        {tab === "online" ? (
+          <label className="inline-field">
+            <span className="inline-field-label">排序</span>
+            <select
+              className="select select-sm"
+              value={sort}
+              onChange={(event) => {
+                setPage(1);
+                setSort(event.target.value);
+              }}
             >
-              <Heart24Regular /> 我的收藏
-            </Link>
-            <Link to="/playlists" className="mylist-toolbar-link">
-              <List24Regular /> 播放列表
-            </Link>
-          </div>
-        </div>
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </div>
 
-      {authNeeded && !session.loggedIn ? (
+      {!session.loggedIn || authNeeded ? (
         <EmptyState
-          icon={<Person24Regular />}
-          title="需要登录"
-          description="登录 Hanime1 账号后即可查看这份列表。"
+          title={session.loggedIn ? "登录状态已过期" : "需要登录"}
+          description={
+            session.loggedIn
+              ? error || "登录状态已过期，请重新登录后查看这份列表。"
+              : "登录 Hanime1 账号后即可查看这份列表。"
+          }
           action={
             <button type="button" className="btn btn-primary" onClick={() => setLoginDialogOpen(true)}>
-              登录 / 注册
+              {session.loggedIn ? "重新登录" : "登录 / 注册"}
             </button>
           }
         />

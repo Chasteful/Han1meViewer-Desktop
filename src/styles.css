@@ -544,6 +544,15 @@ img {
   color: var(--text);
 }
 
+.nav-item-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .nav-item.is-active {
   background: linear-gradient(90deg, var(--accent-soft), transparent 88%);
   color: var(--accent);

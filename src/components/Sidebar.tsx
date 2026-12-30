@@ -14,10 +14,11 @@ import { useApp } from "../state";
 import { Avatar } from "./ui";
 
 interface NavEntry {
-  to: string;
+  to?: string;
   label: string;
   icon: ReactNode;
   end?: boolean;
+  onClick?: () => void;
 }
 
 const DISCOVER: NavEntry[] = [
@@ -36,29 +37,62 @@ function NavGroup({ label, entries }: { label: string; entries: NavEntry[] }) {
   return (
     <div className="nav-group">
       <div className="nav-label">{label}</div>
-      {entries.map((entry) => (
-        <NavLink
-          key={entry.to}
-          to={entry.to}
-          end={entry.end}
-          className={({ isActive }) => `nav-item${isActive ? " is-active" : ""}`}
-        >
-          <span className="nav-item-icon">{entry.icon}</span>
-          <span className="nav-item-label">{entry.label}</span>
-        </NavLink>
-      ))}
+      {entries.map((entry) =>
+        entry.to ? (
+          <NavLink
+            key={entry.to}
+            to={entry.to}
+            end={entry.end}
+            className={({ isActive }) => `nav-item${isActive ? " is-active" : ""}`}
+          >
+            <span className="nav-item-icon">{entry.icon}</span>
+            <span className="nav-item-label">{entry.label}</span>
+          </NavLink>
+        ) : (
+          <button
+            key={entry.label}
+            type="button"
+            className="nav-item nav-item-button"
+            onClick={entry.onClick}
+          >
+            <span className="nav-item-icon">{entry.icon}</span>
+            <span className="nav-item-label">{entry.label}</span>
+          </button>
+        ),
+      )}
     </div>
   );
 }
 
 export function Sidebar() {
   const { session, setLoginDialogOpen } = useApp();
+  const ownUserId = session.loggedIn ? session.userId?.trim() : "";
+  const mineEntries: NavEntry[] = [
+    {
+      to: ownUserId ? `/user/${encodeURIComponent(ownUserId)}` : undefined,
+      onClick: ownUserId ? undefined : () => setLoginDialogOpen(true),
+      label: "我的主页",
+      icon: <Person24Regular />,
+    },
+    ...MINE,
+  ];
+  const accountContent = (
+    <>
+      <Avatar url={session.avatarUrl} name={session.username} size={38} />
+      <div className="sidebar-account-info">
+        <div className="sidebar-account-name">{session.username ?? "我的账号"}</div>
+        <div className="sidebar-account-sub">
+          {ownUserId ? "已登录 · 查看主页" : "已登录"}
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <aside className="sidebar">
       <nav className="sidebar-nav" aria-label="主导航">
         <NavGroup label="发现" entries={DISCOVER} />
-        <NavGroup label="我的" entries={MINE} />
+        <NavGroup label="我的" entries={mineEntries} />
         <NavGroup
           label="系统"
           entries={[{ to: "/settings", label: "设置", icon: <Settings24Regular /> }]}
@@ -67,13 +101,17 @@ export function Sidebar() {
 
       <div className="sidebar-footer">
         {session.loggedIn ? (
-          <Link to="/account" className="sidebar-account" title="查看账号">
-            <Avatar url={session.avatarUrl} name={session.username} size={38} />
-            <div className="sidebar-account-info">
-              <div className="sidebar-account-name">{session.username ?? "我的账号"}</div>
-              <div className="sidebar-account-sub">已登录 · 查看账号</div>
-            </div>
-          </Link>
+          ownUserId ? (
+            <Link
+              to={`/user/${encodeURIComponent(ownUserId)}`}
+              className="sidebar-account"
+              title="查看我的主页"
+            >
+              {accountContent}
+            </Link>
+          ) : (
+            <div className="sidebar-account">{accountContent}</div>
+          )
         ) : (
           <div className="sidebar-guest">
             <div className="sidebar-guest-title">登录后同步你的数据</div>
