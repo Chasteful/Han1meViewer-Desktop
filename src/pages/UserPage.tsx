@@ -41,8 +41,8 @@ const PUBLIC_TABS: TabDef[] = [
 const PRIVATE_TABS: TabDef[] = [
   { id: "histories", label: "观看记录" },
   { id: "saves", label: "稍后观看" },
-  { id: "likes", label: "我的收藏" },
-  { id: "comments", label: "评论" },
+  { id: "likes", label: "点赞" },
+  { id: "comments", label: "评论与回复" },
 ];
 
 const SORT_OPTIONS = [
@@ -51,12 +51,21 @@ const SORT_OPTIONS = [
   { value: "oldest", label: "最早" },
 ];
 
-const SUB_OPTIONS = [
-  { value: "all", label: "全部" },
-  { value: "video", label: "影片" },
+const LIKES_SUB_OPTIONS = [
+  { value: "video", label: "视频" },
   { value: "comment", label: "评论" },
   { value: "reply", label: "回复" },
 ];
+
+const COMMENTS_SUB_OPTIONS = [
+  { value: "all", label: "全部" },
+  { value: "comment", label: "评论" },
+  { value: "reply", label: "回复" },
+];
+
+function defaultSub(section: UserSection): string {
+  return section === "likes" ? "video" : "all";
+}
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -236,7 +245,7 @@ export default function UserPage() {
     setSection(next);
     setPage(1);
     setSort("latest");
-    setSub("all");
+    setSub(defaultSub(next));
   };
 
   const toggleSubscribe = async () => {
@@ -413,7 +422,7 @@ export default function UserPage() {
           {data.likes.length > 0 ? (
             <section className="user-section">
               <div className="section-header">
-                <h2 className="section-title">我的收藏</h2>
+                <h2 className="section-title">点赞</h2>
                 <button
                   type="button"
                   className="link-button"
@@ -465,13 +474,23 @@ export default function UserPage() {
       );
     }
 
-    if (section === "comments") {
+    if (section === "comments" || (section === "likes" && sub !== "video")) {
       if (data.activities.length === 0) {
+        const title =
+          section === "likes"
+            ? sub === "reply"
+              ? "还没有点赞任何回复"
+              : "还没有点赞任何评论"
+            : "还没有评论动态";
         return (
           <EmptyState
-            icon={<Person24Regular />}
-            title="还没有评论动态"
-            description="这位用户暂时没有公开的评论或回复。"
+            icon={section === "likes" ? <Heart24Regular /> : <Person24Regular />}
+            title={title}
+            description={
+              section === "likes"
+                ? "点赞过的评论或回复会出现在这里。"
+                : "这位用户暂时没有公开的评论或回复。"
+            }
           />
         );
       }
@@ -483,19 +502,16 @@ export default function UserPage() {
       );
     }
 
-    const list =
-      section === "histories"
-        ? data.histories
-        : section === "saves"
-          ? data.saves
-          : data.likes;
+    // Standalone list pages (histories / saves / likes) are parsed from
+    // `.horizontal-row` into `videos`, unlike the home preview sections.
+    const list = data.videos;
     if (list.length === 0) {
       const empty =
         section === "histories"
           ? { icon: <History24Regular />, title: "还没有观看记录", description: "看过的影片会出现在这里。" }
           : section === "saves"
             ? { icon: <History24Regular />, title: "稍后观看列表还是空的", description: "把想看的影片先存起来吧。" }
-            : { icon: <Heart24Regular />, title: "还没有收藏任何影片", description: "收藏的影片会出现在这里。" };
+            : { icon: <Heart24Regular />, title: "还没有点赞任何影片", description: "点赞的影片会出现在这里。" };
       return <EmptyState icon={empty.icon} title={empty.title} description={empty.description} />;
     }
     return (
@@ -590,7 +606,7 @@ export default function UserPage() {
                   setSub(event.target.value);
                 }}
               >
-                {SUB_OPTIONS.map((option) => (
+                {(section === "likes" ? LIKES_SUB_OPTIONS : COMMENTS_SUB_OPTIONS).map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>

@@ -743,7 +743,7 @@ fn parse_activity_row(row: ElementRef<'_>, base: &str) -> Option<UserActivityIte
     let mut likes_text = String::new();
     let mut time_text = String::new();
     let mut is_reply = attr(row, "id")
-        .map(|id| id.contains("-comments-reply-"))
+        .map(|id| id.contains("-comments-reply-") || id.contains("-likes-reply-"))
         .unwrap_or(false);
     for span in select_all(row, "div.meta-stats span") {
         let text = text_of(span);
@@ -751,7 +751,7 @@ fn parse_activity_row(row: ElementRef<'_>, base: &str) -> Option<UserActivityIte
             if likes_text.is_empty() {
                 likes_text = text;
             }
-        } else if text == "回复" {
+        } else if text == "回复" || text == "点赞的回复" {
             is_reply = true;
         } else if text != "评论" && time_text.is_empty() {
             time_text = text;

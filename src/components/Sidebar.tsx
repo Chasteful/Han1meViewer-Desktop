@@ -82,7 +82,7 @@ export function Sidebar() {
       <div className="sidebar-account-info">
         <div className="sidebar-account-name">{session.username ?? "我的账号"}</div>
         <div className="sidebar-account-sub">
-          {ownUserId ? "已登录 · 查看主页" : "已登录"}
+          {ownUserId ? "已登录 · 查看账号" : "已登录"}
         </div>
       </div>
     </>
@@ -103,9 +103,9 @@ export function Sidebar() {
         {session.loggedIn ? (
           ownUserId ? (
             <Link
-              to={`/user/${encodeURIComponent(ownUserId)}`}
+              to="/account"
               className="sidebar-account"
-              title="查看我的主页"
+              title="查看账号"
             >
               {accountContent}
             </Link>

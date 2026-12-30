@@ -3959,12 +3959,6 @@ img {
   max-width: 780px;
 }
 
-.profile-inline-note {
-  margin-left: 4px;
-  font-size: 11px;
-  color: var(--text-3);
-}
-
 /* ---------- Uploader profile page ------------------------------------------------------ */
 .user-page {
   gap: 18px;

@@ -192,11 +192,6 @@ export default function AccountPage() {
                 <dt>邮箱</dt>
                 <dd>
                   {account.email || "—"}
-                  {account.email ? (
-                    <span className="profile-inline-note">
-                      {account.emailEditable ? "（可在站点上修改）" : "（不可修改）"}
-                    </span>
-                  ) : null}
                 </dd>
               </div>
               <div className="about-row">
