@@ -12,16 +12,16 @@ import { TitleBar } from "./components/TitleBar";
 import { Sidebar } from "./components/Sidebar";
 import { LoginDialog } from "./components/LoginDialog";
 import { Toasts } from "./components/Toasts";
-import HomePage from "./pages/HomePage";
-import SearchPage from "./pages/SearchPage";
-import VideoPage from "./pages/VideoPage";
-import MyListPage from "./pages/MyListPage";
-import PlaylistsPage from "./pages/PlaylistsPage";
-import PlaylistDetailPage from "./pages/PlaylistDetailPage";
-import HistoryPage from "./pages/HistoryPage";
-import SettingsPage from "./pages/SettingsPage";
-import AccountPage from "./pages/AccountPage";
-import UserPage from "./pages/UserPage";
+import HomePage from "./routes/HomePage";
+import SearchPage from "./routes/SearchPage";
+import VideoPage from "./routes/VideoPage";
+import MyListPage from "./routes/MyListPage";
+import PlaylistsPage from "./routes/PlaylistsPage";
+import PlaylistDetailPage from "./routes/PlaylistDetailPage";
+import HistoryPage from "./routes/HistoryPage";
+import SettingsPage from "./routes/SettingsPage";
+import AccountPage from "./routes/AccountPage";
+import UserPage from "./routes/UserPage";
 
 const THEME_MEDIA = "(prefers-color-scheme: dark)";
 
