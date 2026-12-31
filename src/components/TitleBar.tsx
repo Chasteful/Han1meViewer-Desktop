@@ -10,6 +10,7 @@ import {
   SquareRegular,
   SubtractRegular,
 } from "@fluentui/react-icons";
+import { IS_MACOS, MOD_KEY_LABEL, hasPrimaryModifier } from "../platform";
 
 interface WindowLike {
   minimize(): Promise<void>;
@@ -74,7 +75,12 @@ export function TitleBar() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
+      if (
+        hasPrimaryModifier(event) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "k"
+      ) {
         event.preventDefault();
         searchRef.current?.focus();
         searchRef.current?.select();
@@ -122,7 +128,11 @@ export function TitleBar() {
       <div
         className="titlebar-brand"
         data-tauri-drag-region
-        onDoubleClick={() => void win?.toggleMaximize()}
+        onDoubleClick={() => {
+          // With the native macOS overlay title bar the system already handles double-click
+          // on the drag region (zoom / minimise per user preference).
+          if (!IS_MACOS) void win?.toggleMaximize();
+        }}
       >
         <img className="brand-logo" src="/logo.png" alt="" draggable={false} />
         <span className="brand-name">Han1meViewer</span>
@@ -170,13 +180,15 @@ export function TitleBar() {
           spellCheck={false}
           autoComplete="off"
         />
-        <kbd className="search-kbd">Ctrl K</kbd>
+        <kbd className="search-kbd">{MOD_KEY_LABEL} K</kbd>
       </form>
 
       <div
         className="titlebar-spacer"
         data-tauri-drag-region
-        onDoubleClick={() => void win?.toggleMaximize()}
+        onDoubleClick={() => {
+          if (!IS_MACOS) void win?.toggleMaximize();
+        }}
       />
 
       <div className="window-controls">

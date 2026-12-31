@@ -16,7 +16,9 @@ export default defineConfig({
     watch: { ignored: ["**/src-tauri/**"] },
   },
   build: {
-    target: "chrome120",
+    // WKWebView on macOS is Safari-based, so compile for a Safari baseline instead of only
+    // Chromium. Modern WebView2 (Chromium) supports everything Safari 14 does.
+    target: ["safari14"],
     chunkSizeWarningLimit: 2000,
   },
 });

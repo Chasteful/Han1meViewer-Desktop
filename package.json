@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.1",
   "type": "module",
-  "description": "Han1meViewer — a native Windows client for Hanime1 built with Tauri 2, WebView2, Rust and React.",
+  "description": "Han1meViewer — a native desktop client for Hanime1 built with Tauri 2, Rust and React (Windows WebView2 / macOS WKWebView).",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

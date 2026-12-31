@@ -1,4 +1,4 @@
-//! Han1meViewer — Tauri 2 + WebView2 + Rust backend.
+//! Han1meViewer — Tauri 2 + Rust backend (WebView2 on Windows, WKWebView on macOS).
 //!
 //! The backend owns all network access: it scrapes the HTML of hanime1.me with `scraper`,
 //! keeps the website session cookies in `reqwest`, and streams protected media through a
@@ -25,10 +25,18 @@ use store::{PersistedJar, Store};
 use tauri::Manager;
 use url::Url;
 
-/// User agent shared by the reqwest clients and the WebView windows. It deliberately matches
-/// the installed Edge/WebView2 major version so a Cloudflare clearance obtained in the
-/// verification window is valid for the HTTP client as well.
+/// User agent shared by the reqwest clients and the WebView windows. The login / verification
+/// window and the HTTP client must send the exact same UA: Cloudflare binds `cf_clearance`
+/// to the user agent, so a clearance obtained in the WebView is rejected if reqwest uses a
+/// different platform string. Keep one constant per platform and apply it to both sides.
+#[cfg(target_os = "windows")]
 pub const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0";
+/// macOS uses the native WKWebView (Safari engine), so advertise a matching Safari UA.
+#[cfg(target_os = "macos")]
+pub const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+/// Fallback for any other desktop target (e.g. Linux/WebKitGTK).
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+pub const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
 
 /// Label of the WebView window used for logging into hanime1.me. Must match the
 /// `windows` list in `capabilities/default.json`.

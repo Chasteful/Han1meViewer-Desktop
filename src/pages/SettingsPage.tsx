@@ -14,7 +14,7 @@ import { useApp } from "../state";
 import { InlineError, PageHeader } from "../components/ui";
 
 const THEME_OPTIONS = [
-  { value: "system", label: "跟随系统", description: "跟随 Windows 的浅色 / 深色模式自动切换。" },
+  { value: "system", label: "跟随系统", description: "跟随系统的浅色 / 深色模式自动切换。" },
   { value: "light", label: "浅色", description: "始终使用明亮的浅色界面。" },
   { value: "dark", label: "深色", description: "始终使用深色界面，适合夜间观看。" },
 ];
@@ -243,7 +243,7 @@ export default function SettingsPage() {
             </div>
             <div className="about-row">
               <dt>技术栈</dt>
-              <dd>Tauri 2 · WebView2 · Rust</dd>
+              <dd>Tauri 2 · WebView2 / WKWebView · Rust</dd>
             </div>
             <div className="about-row">
               <dt>当前账号</dt>

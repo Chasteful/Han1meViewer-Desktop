@@ -108,7 +108,7 @@ export default function HomePage() {
           <h1 className="hero-title">{banner?.title || "Han1meViewer"}</h1>
           <p className="hero-desc">
             {banner?.description ||
-              "Tauri 2 · WebView2 · Rust 原生桌面客户端，为你带来流畅的 Hanime1 浏览与播放体验。"}
+              "Tauri 2 · WebView2 / WKWebView · Rust 原生桌面客户端，为你带来流畅的 Hanime1 浏览与播放体验。"}
           </p>
           <div className="hero-actions">
             {banner?.videoCode ? (

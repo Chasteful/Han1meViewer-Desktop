@@ -1,7 +1,7 @@
 [package]
 name = "Han1meViewer"
 version = "0.1.1"
-description = "Han1meViewer— a native Windows client for hanime1.me"
+description = "Han1meViewer— a native Windows and macOS client for hanime1.me"
 authors = ["Han1meViewer contributors"]
 edition = "2021"
 rust-version = "1.77"

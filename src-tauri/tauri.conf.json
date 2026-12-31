@@ -42,8 +42,8 @@
     "publisher": "Han1meViewer",
     "copyright": "© 2026 Han1meViewer contributors",
     "category": "Entertainment",
-    "shortDescription": "原生 Windows 版 Hanime1 桌面客户端",
-    "longDescription": "基于 Tauri 2、WebView2、Rust 与 React 构建的原生 Windows 桌面客户端，提供首页浏览、分类检索、影片详情与在线播放、收藏与观看历史。",
+    "shortDescription": "原生 Windows / macOS 版 Hanime1 桌面客户端",
+    "longDescription": "基于 Tauri 2、Rust 与 React 构建的原生 Windows / macOS 桌面客户端，提供首页浏览、分类检索、影片详情与在线播放、收藏与观看历史。",
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },
       "nsis": {

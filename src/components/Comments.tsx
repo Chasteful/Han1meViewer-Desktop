@@ -462,7 +462,7 @@ export default function Comments({ videoCode, token: initialToken, userId: initi
       <ul className="comment-list" aria-busy={loading}>
         {items.map((comment) => <CommentRow key={`${reloadNonce}:${comment.key}`} comment={comment} depth={0} identity={{ csrfToken: token, userId }} onLogin={() => setLoginDialogOpen(true)} onUpdate={update} />)}
       </ul>
-      {moreError ? <div className="comment-more"><p className="comment-error" role="alert">{moreError}</p>{nextOffset.current !== undefined ? <button className="btn btn-secondary btn-sm" onClick={() => void loadMore()} disabled={moreBusy}>重试</button> : null}</div> : null}
+{moreError ? <div className="comment-more has-error"><p className="comment-error" role="alert">{moreError}</p>{nextOffset.current !== undefined ? <button className="btn btn-secondary btn-sm" onClick={() => void loadMore()} disabled={moreBusy}>重试</button> : null}</div> : null}
       {!loading && !moreError && page?.hasMore && nextOffset.current !== undefined ? (
         <div ref={loadMoreRef} className="comment-more"><button type="button" className="btn btn-secondary btn-sm" disabled={moreBusy} onClick={() => void loadMore()}>{moreBusy ? "加载中…" : "加载更多评论"}</button></div>
       ) : null}

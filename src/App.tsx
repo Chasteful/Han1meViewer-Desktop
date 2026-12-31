@@ -50,7 +50,7 @@ const brand: BrandVariants = {
 };
 
 const FONT_FAMILY =
-  '"Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif';
+  '-apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif';
 
 const hanimeLightTheme = { ...createLightTheme(brand), fontFamilyBase: FONT_FAMILY };
 const hanimeDarkTheme = { ...createDarkTheme(brand), fontFamilyBase: FONT_FAMILY };

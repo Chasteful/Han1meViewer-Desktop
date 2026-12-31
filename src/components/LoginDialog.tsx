@@ -12,6 +12,7 @@ import {
 import { Open24Regular } from "@fluentui/react-icons";
 import { api, errorMessage } from "../api";
 import { useApp } from "../state";
+import { MOD_KEY_LABEL } from "../platform";
 
 type WaitMode = "idle" | "web" | "verify";
 
@@ -28,7 +29,8 @@ function looksLikeCookieInput(text: string): boolean {
  *
  * Two ways to sign in:
  *  1. Paste cookies copied from a browser (raw `Cookie` header or a JSON export).
- *  2. The site's own login window inside WebView2, for third-party sign-in / registering.
+ *  2. The site's own login window inside the system WebView (WebView2 / WKWebView), for
+ *     third-party sign-in / registering.
  */
 export function LoginDialog() {
   const { loginDialogOpen: open, setLoginDialogOpen, setSession, showToast } = useApp();
@@ -236,7 +238,7 @@ export function LoginDialog() {
               <p className="login-note">
                 支持粘贴浏览器请求头中的 Cookie，或 Cookie-Editor、EditThisCookie 导出的 JSON。
                 <br />
-                粘贴后会自动识别并导入，允许 Ctrl+Enter 强制导入。
+                粘贴后会自动识别并导入，允许 {MOD_KEY_LABEL}+Enter 强制导入。
                 <br />
                 网页登录支持第三方登录与注册新账号，登录成功后会自动导入。 
               </p>

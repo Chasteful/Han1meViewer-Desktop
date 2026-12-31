@@ -7,6 +7,7 @@ Output : src-tauri/icons/32x32.png
          src-tauri/icons/128x128.png
          src-tauri/icons/128x128@2x.png  (256x256)
          src-tauri/icons/icon.ico         (16/24/32/48/64/128/256)
+         src-tauri/icons/icon.icns        (macOS app bundle icon, 16..1024)
 
 The favicon is scaled uniformly (never stretched) to 90% of the square canvas
 height and centred on a fully transparent background. Only the files listed in
@@ -35,6 +36,7 @@ PNG_SIZES = {
     "128x128@2x.png": 256,
 }
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
+ICNS_SIZES = (16, 32, 64, 128, 256, 512, 1024)
 
 
 def render(size: int) -> Image.Image:
@@ -65,6 +67,14 @@ def main() -> None:
         sizes=[(size, size) for size in ICO_SIZES],
         append_images=frames,
         bitmap_format="bmp",
+    )
+
+    # macOS app bundle icon: one .icns containing every required representation.
+    icns_frames = [render(size) for size in ICNS_SIZES]
+    icns_frames[-1].save(
+        os.path.join(OUT, "icon.icns"),
+        format="ICNS",
+        append_images=icns_frames[:-1],
     )
     print("icons written to", OUT)
 

@@ -10,6 +10,11 @@
       // screen never flashes the wrong theme. The persisted preference is
       // applied by the app once settings arrive from the Rust backend.
       (function () {
+        // Mark the host platform before the first paint so the macOS title bar can leave
+        // room for the native traffic-light buttons without a layout jump.
+        var ua = navigator.userAgent || "";
+        document.documentElement.dataset.platform =
+          /Macintosh|Mac OS X/.test(ua) ? "macos" : "windows";
         try {
           var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           document.documentElement.dataset.theme = dark ? "dark" : "light";

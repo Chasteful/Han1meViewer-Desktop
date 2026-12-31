@@ -22,11 +22,11 @@
 /* ---------- Tokens: light theme (default) -------------------------------- */
 :root,
 html[data-theme="light"] {
-  --font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
-    system-ui, sans-serif;
-  --font-display: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
-    "PingFang SC", system-ui, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI",
+    "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display",
+    "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Courier New", monospace;
 
   --titlebar-h: 52px;
   --sidebar-w: 224px;
@@ -120,6 +120,7 @@ html[data-theme="dark"] {
 html[data-disable-blur="true"] *,
 html[data-disable-blur="true"] *::before,
 html[data-disable-blur="true"] *::after {
+  -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 
@@ -346,6 +347,7 @@ img {
   padding-left: 14px;
   background: var(--titlebar-bg);
   border-bottom: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   position: relative;
   z-index: 60;
@@ -502,6 +504,16 @@ img {
 .window-btn-close:hover {
   background: #e81123;
   color: #fff;
+}
+
+/* macOS keeps the native traffic-light buttons (overlay title bar), so the custom
+   Windows-style controls are hidden and the title bar leaves room on the left. */
+html[data-platform="macos"] .titlebar {
+  padding-left: 82px;
+}
+
+html[data-platform="macos"] .window-controls {
+  display: none;
 }
 
 /* ---------- Sidebar --------------------------------------------------------- */
@@ -750,6 +762,7 @@ img {
   background: rgba(255, 255, 255, 0.13);
   border-color: rgba(255, 255, 255, 0.24);
   color: #fff;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
@@ -1299,6 +1312,7 @@ img {
   line-height: 1.45;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   pointer-events: none;
 }
@@ -1318,6 +1332,7 @@ img {
   font-weight: 650;
   line-height: 1.4;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
@@ -1365,6 +1380,7 @@ img {
   justify-content: center;
   background: rgba(255, 255, 255, 0.16);
   border: 1px solid rgba(255, 255, 255, 0.32);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   color: #fff;
   opacity: 0;
@@ -1576,6 +1592,7 @@ img {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   color: #fff;
   font-size: 11px;
@@ -2181,7 +2198,7 @@ img {
   padding: 8px 0;
 }
 
-.comment-more:has(.comment-error) {
+.comment-more.has-error {
   flex-direction: column;
 }
 
@@ -2346,6 +2363,7 @@ img {
   border-radius: 10px;
   background: rgba(10, 6, 18, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: #fff;
   font-size: 12px;
@@ -2371,6 +2389,7 @@ img {
   border-radius: 12px;
   background: rgba(10, 6, 18, 0.88);
   border: 1px solid rgba(255, 107, 107, 0.35);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: #ffd8d8;
   font-size: 12.5px;
@@ -3225,6 +3244,7 @@ img {
   color: #fff;
   font-size: 10.5px;
   font-weight: 600;
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
 
@@ -3407,7 +3427,7 @@ img {
 
 .login-cookies {
   min-height: 256px;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   font-size: 12px;
   word-break: break-all;
 }
