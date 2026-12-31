@@ -9,7 +9,7 @@ import {
   DialogTitle,
   Spinner,
 } from "@fluentui/react-components";
-import { Open24Regular, ShieldRegular } from "@fluentui/react-icons";
+import { Open24Regular } from "@fluentui/react-icons";
 import { api, errorMessage } from "../api";
 import { useApp } from "../state";
 

@@ -216,8 +216,13 @@ function CommentRow({ comment, depth, identity, onLogin, onUpdate }: {
         <div className="comment-actions">
           {comment.action ? (
             <>
-              <button type="button" className={`btn btn-sm comment-rate${comment.action.liked ? " is-active" : ""}`} aria-pressed={comment.action.liked} aria-busy={rating} disabled={rating} onClick={() => void rate(true)}>{reactionLabel(comment)}</button>
-              <button type="button" className={`btn btn-sm comment-rate${comment.action.disliked ? " is-active is-down" : ""}`} aria-pressed={comment.action.disliked} aria-busy={rating} disabled={rating} onClick={() => void rate(false)}>踩</button>
+              <button type="button" className={`btn btn-sm comment-rate${comment.action.liked ? " is-active" : ""}`} aria-label={reactionLabel(comment)} aria-pressed={comment.action.liked} aria-busy={rating} disabled={rating} onClick={() => void rate(true)}>
+                <span className="material-symbols-outlined" aria-hidden="true">thumb_up</span>
+                <span>{comment.action.likesSum ?? 0}</span>
+              </button>
+              <button type="button" className={`btn btn-sm comment-rate${comment.action.disliked ? " is-active is-down" : ""}`} aria-label="踩" aria-pressed={comment.action.disliked} aria-busy={rating} disabled={rating} onClick={() => void rate(false)}>
+                <span className="material-symbols-outlined" aria-hidden="true">thumb_down</span>
+              </button>
             </>
           ) : null}
           {replyTarget && depth === 0 ? (

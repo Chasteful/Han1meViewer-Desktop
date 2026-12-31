@@ -24,8 +24,6 @@ import {
   Heart24Filled,
   Heart24Regular,
   List24Regular,
-  Person24Regular,
-  Play24Filled,
   Video24Regular,
 } from "@fluentui/react-icons";
 import {
