@@ -233,13 +233,35 @@ fn parse_created(state: &AppState, payload: &Value, reply: bool) -> Result<Comme
 
 pub(crate) fn next_reaction(action: &CommentReaction, is_positive: bool) -> CommentReaction {
     let mut next = action.clone();
-    match (next.is_positive, is_positive) {
-        // Only the rating that was actually selected can be cancelled.
-        (true, true) if next.liked => { next.liked = false; next.likes_count = (next.likes_count - 1).max(0); next.likes_sum -= 1; }
-        (true, true) => { next.liked = true; next.likes_count += 1; next.likes_sum += 1; }
-        (false, false) if next.disliked => { next.disliked = false; next.likes_count += 1; next.likes_sum += 1; }
-        (false, false) => { next.disliked = true; next.likes_count = (next.likes_count - 1).max(0); next.likes_sum -= 1; }
-        _ => { return action.clone(); }
+    // is_positive is the rating the user just clicked, not the previous state.
+    // liked/disliked are the actual state, and the server allows switching sides.
+    next.is_positive = is_positive;
+    if is_positive {
+        if next.liked {
+            next.liked = false;
+            next.likes_count = (next.likes_count - 1).max(0);
+            next.likes_sum -= 1;
+        } else if next.disliked {
+            next.liked = true;
+            next.disliked = false;
+            next.likes_sum += 2;
+        } else {
+            next.liked = true;
+            next.likes_count += 1;
+            next.likes_sum += 1;
+        }
+    } else if next.disliked {
+        next.disliked = false;
+        next.likes_count = (next.likes_count - 1).max(0);
+        next.likes_sum += 1;
+    } else if next.liked {
+        next.disliked = true;
+        next.liked = false;
+        next.likes_sum -= 2;
+    } else {
+        next.disliked = true;
+        next.likes_count += 1;
+        next.likes_sum -= 1;
     }
     next
 }
@@ -249,25 +271,19 @@ pub async fn like_comment(
     state: tauri::State<'_, AppState>, csrf_token: String, action: CommentReaction, is_positive: bool,
 ) -> Result<Value, AppError> {
     let csrf = ensure_page_session(&state, &csrf_token, None)?;
-    if action.is_positive != is_positive {
-        return Err(AppError::invalid("请刷新这条评论后再切换评价。"));
-    }
     if !is_positive_id(&action.foreign_id) || action.likes_sum < -1_000_000 || action.likes_sum > 1_000_000 {
         return Err(AppError::invalid("无法识别这条评论的评分，请重新加载评论。"));
     }
     let post = next_reaction(&action, is_positive);
-    if post.liked == action.liked && post.disliked == action.disliked {
-        return Err(AppError::invalid("请刷新这条评论后再切换评价。"));
-    }
     let _payload = post_comment_action(&state, "commentLike", &csrf, vec![
         ("_token", csrf.clone()), ("foreign_type", "comment".to_string()),
         ("foreign_id", action.foreign_id.clone()), ("is_positive", u8::from(is_positive).to_string()),
         ("comment-likes-count", action.likes_count.max(0).to_string()), ("comment-likes-sum", action.likes_sum.to_string()),
         ("like-comment-status", u8::from(action.liked).to_string()), ("unlike-comment-status", u8::from(action.disliked).to_string()),
     ]).await?;
-    // The site does not return the updated counters (the reference client reads none of
-    // the response body). An accepted request is therefore reflected with the same
-    // optimistic arithmetic the reference uses; the next comment refresh is authoritative.
+    // `likes_count` is the total number of votes (likes plus dislikes), so switching sides
+    // leaves it unchanged. The transition above mirrors the server's vote semantics; the
+    // next comment refresh remains authoritative.
     Ok(json!({
         "success": true,
         "likesCount": post.likes_count.max(0),
@@ -307,12 +323,16 @@ mod tests {
     fn toggling_preserves_foreign_id_and_correct_rating_count() {
         let up = next_reaction(&seeded(true), true);
         assert_eq!((up.likes_count, up.likes_sum, up.liked, up.disliked), (4, 3, true, false));
-        assert_eq!(next_reaction(&up, true).likes_count, 3);
+        let unliked = next_reaction(&up, true);
+        assert_eq!((unliked.likes_count, unliked.likes_sum, unliked.liked, unliked.disliked), (3, 2, false, false));
         let down = next_reaction(&seeded(false), false);
-        assert_eq!((down.likes_count, down.likes_sum, down.liked, down.disliked), (2, 1, false, true));
-        assert_eq!(next_reaction(&down, false).likes_sum, 2);
-        let up = seeded(true);
-        assert!(!next_reaction(&up, false).disliked, "must reload before switching; never alter liked from a stale flag");
-        assert_eq!(next_reaction(&up, true).foreign_id, "19");
+        assert_eq!((down.likes_count, down.likes_sum, down.liked, down.disliked), (4, 1, false, true));
+        let undisliked = next_reaction(&down, false);
+        assert_eq!((undisliked.likes_count, undisliked.likes_sum, undisliked.liked, undisliked.disliked), (3, 2, false, false));
+        let switched = next_reaction(&up, false);
+        assert_eq!((switched.likes_count, switched.likes_sum, switched.liked, switched.disliked), (4, 1, false, true));
+        let switched_back = next_reaction(&switched, true);
+        assert_eq!((switched_back.likes_count, switched_back.likes_sum, switched_back.liked, switched_back.disliked), (4, 3, true, false));
+        assert_eq!(switched_back.foreign_id, "19");
     }
 }

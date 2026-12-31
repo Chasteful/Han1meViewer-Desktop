@@ -4,7 +4,6 @@ import {
   errorMessage,
   type CommentPage,
   type CommentReaction,
-  type CommentReactionResult,
   type VideoComment,
 } from "../api";
 import { Spinner } from "@fluentui/react-components";
@@ -23,7 +22,8 @@ export function updateReaction(items: VideoComment[], apply: (comment: VideoComm
 }
 
 export function reactionLabel(comment: VideoComment): string {
-  return `赞 ${Math.max(0, comment.action?.likesCount ?? 0)}`;
+  // The site shows the net score (likes minus dislikes), which may be negative.
+  return `赞 ${comment.action?.likesSum ?? 0}`;
 }
 
 export function mergeOlderComments(items: VideoComment[], incoming: VideoComment[]): VideoComment[] {
@@ -37,20 +37,24 @@ export function mergeOlderComments(items: VideoComment[], incoming: VideoComment
   })];
 }
 
-export function nextReaction(action: CommentReaction, positive: boolean): CommentReaction | null {
-  const next = { ...action };
-  if (next.isPositive !== positive) return null;
-  if (positive && !next.liked) {
-    return { ...next, liked: true, likesCount: next.likesCount + 1, likesSum: next.likesSum + 1 };
+export function nextReaction(action: CommentReaction, positive: boolean): CommentReaction {
+  const next = { ...action, isPositive: positive };
+  if (positive) {
+    if (action.liked) {
+      return { ...next, liked: false, likesCount: Math.max(0, action.likesCount - 1), likesSum: action.likesSum - 1 };
+    }
+    if (action.disliked) {
+      return { ...next, liked: true, disliked: false, likesSum: action.likesSum + 2 };
+    }
+    return { ...next, liked: true, likesCount: action.likesCount + 1, likesSum: action.likesSum + 1 };
   }
-  if (!positive && !next.isPositive && !next.disliked) {
-    return { ...next, disliked: true, likesCount: Math.max(0, next.likesCount - 1), likesSum: next.likesSum - 1 };
+  if (action.disliked) {
+    return { ...next, disliked: false, likesCount: Math.max(0, action.likesCount - 1), likesSum: action.likesSum + 1 };
   }
-  if ((positive && next.liked) || (!positive && next.disliked)) {
-    if (next.isPositive) return { ...next, liked: false, likesCount: Math.max(0, next.likesCount - 1), likesSum: next.likesSum - 1 };
-    return { ...next, disliked: false, likesCount: next.likesCount + 1, likesSum: next.likesSum + 1 };
+  if (action.liked) {
+    return { ...next, liked: false, disliked: true, likesSum: action.likesSum - 2 };
   }
-  return null;
+  return { ...next, disliked: true, likesCount: action.likesCount + 1, likesSum: action.likesSum - 1 };
 }
 
 export function postedReply(parent: VideoComment, reply: VideoComment): VideoComment {
@@ -176,7 +180,6 @@ function CommentRow({ comment, depth, identity, onLogin, onUpdate }: {
     if (!identity.csrfToken) { onLogin(); return; }
     const snapshot = comment.action;
     const next = nextReaction(snapshot, positive);
-    if (!next) { setReactionError("请刷新评论后再切换评价。"); return; }
     const target = snapshot.foreignId;
     setRating(true);
     setReactionError(null);
@@ -186,7 +189,7 @@ function CommentRow({ comment, depth, identity, onLogin, onUpdate }: {
       onUpdate((item) => item.action?.foreignId === target ? {
         ...item, action: {
           ...snapshot, liked: result.liked, disliked: result.disliked,
-          likesCount: Math.max(0, result.likesCount), likesSum: result.likesSum,
+          likesCount: Math.max(0, result.likesCount), likesSum: result.likesSum, isPositive: positive,
         },
       } : item);
     } catch (err) {

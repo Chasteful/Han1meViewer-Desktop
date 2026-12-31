@@ -104,10 +104,6 @@ export interface CommentPosted {
   message?: string;
 }
 
-export type CommentReactionResult = Pick<CommentReaction, "likesCount" | "likesSum" | "liked" | "disliked"> & {
-  success: boolean;
-};
-
 export interface MyListInfo {
   code: string;
   title: string;
@@ -465,7 +461,7 @@ export const api = {
   replyComment: (args: { parentId: string; csrfToken: string; text: string }) =>
     call<CommentPosted>("reply_comment", args),
   likeComment: (args: { csrfToken: string; action: CommentReaction; isPositive: boolean }) =>
-    call<CommentReactionResult>("like_comment", args),
+    call<CommentReaction>("like_comment", args),
 
   loginWithCookies: (raw: string) =>
     call<SessionInfo>("login_with_cookies", { raw }),
