@@ -124,8 +124,16 @@ pub async fn search(
     {
         let mut pairs = url.query_pairs_mut();
         pairs.append_pair("page", &page.to_string());
+        // The site has no brand filter parameter; brands are matched through the keyword query.
+        let mut query_parts: Vec<&str> = Vec::new();
         if let Some(query) = params.query.as_deref().map(str::trim).filter(|q| !q.is_empty()) {
-            pairs.append_pair("query", query);
+            query_parts.push(query);
+        }
+        for brand in params.brands.iter().map(|b| b.trim()).filter(|b| !b.is_empty()) {
+            query_parts.push(brand);
+        }
+        if !query_parts.is_empty() {
+            pairs.append_pair("query", &query_parts.join(" "));
         }
         if let Some(genre) = params.genre.as_deref().map(str::trim).filter(|g| !g.is_empty()) {
             pairs.append_pair("genre", genre);
@@ -144,9 +152,6 @@ pub async fn search(
         }
         for tag in params.tags.iter().map(|t| t.trim()).filter(|t| !t.is_empty()) {
             pairs.append_pair("tags[]", tag);
-        }
-        for brand in params.brands.iter().map(|b| b.trim()).filter(|b| !b.is_empty()) {
-            pairs.append_pair("brands[]", brand);
         }
     }
     let (html, final_url) = fetch_page(&state, url).await?;

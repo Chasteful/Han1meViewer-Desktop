@@ -388,6 +388,26 @@ export default function SearchPage() {
 
         {showAdvanced ? (
           <div className="advanced-panel">
+            {(options?.tags ?? []).map((group) => (
+              <div className="chip-group" key={group.group}>
+                <div className="chip-group-title">{group.group}</div>
+                <div className="chip-wrap">
+                  {group.items
+                    .filter((item) => item.value !== "")
+                    .map((item) => (
+                      <button
+                        type="button"
+                        key={item.value}
+                        className={`chip${params.tags.includes(item.value) ? " is-selected" : ""}`}
+                        aria-pressed={params.tags.includes(item.value)}
+                        onClick={() => toggleTag(item.value)}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            ))}
             {options && options.brands.some((b) => b.value !== "") ? (
               <div className="chip-group">
                 <div className="chip-group-title">品牌</div>
@@ -412,26 +432,6 @@ export default function SearchPage() {
                 </div>
               </div>
             ) : null}
-            {(options?.tags ?? []).map((group) => (
-              <div className="chip-group" key={group.group}>
-                <div className="chip-group-title">{group.group}</div>
-                <div className="chip-wrap">
-                  {group.items
-                    .filter((item) => item.value !== "")
-                    .map((item) => (
-                      <button
-                        type="button"
-                        key={item.value}
-                        className={`chip${params.tags.includes(item.value) ? " is-selected" : ""}`}
-                        aria-pressed={params.tags.includes(item.value)}
-                        onClick={() => toggleTag(item.value)}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                </div>
-              </div>
-            ))}
           </div>
         ) : null}
       </div>
