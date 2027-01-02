@@ -1995,7 +1995,8 @@ html[data-platform="macos"] .window-controls {
   grid-template-columns: minmax(0, 1fr) clamp(300px, 28%, 362px);
   align-items: start;
   margin-top: 14px;
-  gap: 22px;
+  column-gap: 22px;
+  row-gap: 14px;
 }
 
 .video-details-layout.is-single-column {
@@ -2004,6 +2005,8 @@ html[data-platform="macos"] .window-controls {
 
 .video-primary {
   min-width: 0;
+  grid-column: 1;
+  grid-row: 2;
 }
 
 .video-primary > [role="tabpanel"]:focus {
@@ -2020,7 +2023,8 @@ html[data-platform="macos"] .window-controls {
   display: flex;
   align-items: center;
   gap: 22px;
-  margin-bottom: 14px;
+  grid-column: 1;
+  grid-row: 1;
   border-bottom: 1px solid var(--border);
 }
 
@@ -2718,7 +2722,8 @@ html[data-platform="macos"] .window-controls {
 
 .video-playlist {
   position: sticky;
-  padding-top: 54px;
+  grid-column: 2;
+  grid-row: 2;
   min-width: 0;
 }
 
@@ -4340,8 +4345,20 @@ html[data-platform="macos"] .window-controls {
     --video-details-inset: 0px;
   }
 
+  .video-detail-tabs {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .video-primary {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
   .video-playlist {
     position: static;
+    grid-column: 1;
+    grid-row: 3;
   }
 
   .video-playlist-list {

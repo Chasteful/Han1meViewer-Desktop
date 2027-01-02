@@ -745,33 +745,33 @@ export default function VideoPage() {
       </div>
 
       <div className="video-details-layout">
-        <div className="video-primary">
-          <div className="video-detail-tabs" role="tablist" aria-label="影片详情">
-            {detailTabs.map((tab, index) => {
-              const selected = detailTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  ref={(node) => {
-                    detailTabRefs.current[index] = node;
-                  }}
-                  id={`${detailId}-${tab.key}-tab`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={`${detailId}-${tab.key}`}
-                  tabIndex={selected ? 0 : -1}
-                  className={`video-detail-tab${selected ? " is-active" : ""}`}
-                  onClick={() => setDetailTab(tab.key)}
-                  onKeyDown={(event) => handleDetailTabKeyDown(event, index)}
-                >
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && tab.count > 0 ? <span className="video-detail-tab-count">{tab.count}</span> : null}
-                </button>
-              );
-            })}
-          </div>
+        <div className="video-detail-tabs" role="tablist" aria-label="影片详情">
+          {detailTabs.map((tab, index) => {
+            const selected = detailTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                ref={(node) => {
+                  detailTabRefs.current[index] = node;
+                }}
+                id={`${detailId}-${tab.key}-tab`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`${detailId}-${tab.key}`}
+                tabIndex={selected ? 0 : -1}
+                className={`video-detail-tab${selected ? " is-active" : ""}`}
+                onClick={() => setDetailTab(tab.key)}
+                onKeyDown={(event) => handleDetailTabKeyDown(event, index)}
+              >
+                <span>{tab.label}</span>
+                {tab.count !== undefined && tab.count > 0 ? <span className="video-detail-tab-count">{tab.count}</span> : null}
+              </button>
+            );
+          })}
+        </div>
 
+        <div className="video-primary">
           <div
             id={`${detailId}-comments`}
             role="tabpanel"
